@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""席位命令行：feishu status | send | send-file | ask（走本机回环旁路，免 Cookie）。
+
+用法：
+  feishu status
+  feishu send "<文本>"            # 或 --file <路径> 读文件正文发送（免转义）
+  feishu send-file <路径> [--caption "<说明>"]
+  feishu ask [--option "甲"]... [--timeout 600] "<问题>"
+
+退出码：0 成功；1 失败（stderr 一行人话）；2 用法错；124 提问超时。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+BASE = f"http://127.0.0.1:{__import__('os').environ.get('STUDIO_PORT', '8410')}"
+
+
+def _api(method: str, path: str, body=None, timeout: int = 30):
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(f"{BASE}{path}", data=data, method=method,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _fail(msg: str) -> "NoReturn":  # type: ignore[name-defined]
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+
+def cmd_status(_argv: list[str]) -> int:
+    print(json.dumps(_api("GET", "/api/feishu/status"), ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_send(argv: list[str]) -> int:
+    text = ""
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--file":
+            i += 1
+            if i >= len(argv):
+                print("用法错误：--file 需要路径参数", file=sys.stderr)
+                return 2
+            try:
+                text = open(argv[i], encoding="utf-8", errors="replace").read()
+            except OSError as e:
+                _fail(f"读文件失败：{e.strerror or e}")
+            i += 1
+            continue
+        if text:
+            print("用法错误：文本只给一段（其余文字可放 --file）", file=sys.stderr)
+            return 2
+        text = a
+        i += 1
+    if not text.strip():
+        print("用法错误：feishu send \"<文本>\" 或 --file <路径>", file=sys.stderr)
+        return 2
+    _api("POST", "/api/feishu/send", {"text": text})
+    return 0
+
+
+def cmd_send_file(argv: list[str]) -> int:
+    path = ""
+    caption = ""
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--caption":
+            i += 1
+            if i >= len(argv):
+                print("用法错误：--caption 需要参数", file=sys.stderr)
+                return 2
+            caption = argv[i]
+        elif not path:
+            path = a
+        else:
+            print("用法错误：feishu send-file <路径> [--caption <说明>]", file=sys.stderr)
+            return 2
+        i += 1
+    if not path:
+        print("用法错误：feishu send-file <路径> [--caption <说明>]", file=sys.stderr)
+        return 2
+    _api("POST", "/api/feishu/send-file", {"path": path, "caption": caption})
+    return 0
+
+
+def cmd_ask(argv: list[str]) -> int:
+    options: list[str] = []
+    question_parts: list[str] = []
+    timeout = 600
+    # 第 44 班（README 四十.15.5）：带不带格号由环境变量定，用法与旧版一致
+    pane_id = os.environ.get("HERDR_PANE_ID", "").strip()
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--option":
+            i += 1
+            if i >= len(argv):
+                print("用法错误：--option 需要参数", file=sys.stderr)
+                return 2
+            options.append(argv[i])
+        elif a == "--timeout":
+            i += 1
+            if i >= len(argv) or not argv[i].isdigit():
+                print("用法错误：--timeout 需要秒数", file=sys.stderr)
+                return 2
+            timeout = int(argv[i])
+        else:
+            question_parts.append(a)
+        i += 1
+    question = " ".join(question_parts)
+    if not question or not options:
+        print('用法错误：feishu ask [--option "甲"]... [--timeout 600] "<问题>"（至少一个选项）',
+              file=sys.stderr)
+        return 2
+    body = {"question": question, "options": options, "timeout_s": min(timeout, 3600)}
+    if pane_id:
+        body["pane_id"] = pane_id
+    rec = _api("POST", "/api/feishu/ask", body)
+    ask_id = rec.get("ask_id")
+    deadline = time.time() + timeout + 10
+    while time.time() < deadline:
+        time.sleep(2)
+        cur = _api("GET", f"/api/feishu/ask/{ask_id}")
+        st = cur.get("status")
+        if st == "answered":
+            print(cur.get("answer") or "")
+            return 0
+        if st == "expired":
+            _fail("提问超时：主人未在限时内作答")
+    _fail("提问超时：主人未在限时内作答")
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    if not argv:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    cmd, rest = argv[0], argv[1:]
+    handlers = {"status": cmd_status, "send": cmd_send,
+                "send-file": cmd_send_file, "ask": cmd_ask}
+    if cmd not in handlers:
+        print(f"用法错误：未知子命令 {cmd}（可用：status / send / send-file / ask）",
+              file=sys.stderr)
+        return 2
+    return handlers[cmd](rest)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except urllib.error.HTTPError as e:
+        try:
+            detail = json.loads(e.read().decode("utf-8")).get("detail", "")
+        except Exception:  # noqa: BLE001
+            detail = ""
+        print(f"失败（HTTP {e.code}）：{detail or e.reason}", file=sys.stderr)
+        sys.exit(1)
+    except urllib.error.URLError as e:
+        print(f"失败：控制面不可达（{e.reason}）", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)

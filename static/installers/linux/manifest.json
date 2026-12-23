@@ -1,0 +1,18 @@
+[
+  {
+    "filename": "QQ_3.2.36_261202_amd64_01.deb",
+    "source_url": "https://qqdl.gtimg.cn/qqfile/QQNTV2/9.9.38/release/94678ac2/QQ_3.2.36_261202_amd64_01.deb",
+    "bytes": 189027264,
+    "sha256": "a294bfa86aa1c660734a061301ee3fe39b3349d707cd27f7bbaf0cb3d6621ec9",
+    "version": "3.2.36-55173",
+    "fetched_at": "2026-12-05 23:21:01 +0800"
+  },
+  {
+    "filename": "WeChatLinux_x86_64.deb",
+    "source_url": "https://dldir1v6.qq.com/weixin/Universal/Linux/WeChatLinux_x86_64.deb",
+    "bytes": 231889724,
+    "sha256": "d5b21c6e21186a58b2c2fd41712a4ef90f9452735931a6b8500e85c5b0913b0b",
+    "version": "4.1.13.29",
+    "fetched_at": "2026-12-05 23:25:47 +0800"
+  }
+]

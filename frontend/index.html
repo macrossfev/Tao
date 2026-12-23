@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tao 工作台</title>
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="/styles.css?v=0.29.3-terminal1">
+</head>
+<body data-starting>
+<style>
+  body[data-starting] > :is(header,main) { visibility:hidden !important; pointer-events:none }
+  #tao-start { display:none }
+  body[data-starting] #tao-start { display:flex; position:fixed; inset:0; z-index:1; align-items:center; justify-content:center; gap:12px; background:#f4f6f9; color:#172436; font:500 14px system-ui,sans-serif }
+  #tao-start strong { background:#182332; color:#ff997c; padding:8px 12px; border-radius:12px }
+  #tao-start a { color:#ae392d; padding:8px }
+</style>
+<div id="tao-start" role="status"><strong>Tao</strong><span>正在打开工作台…</span><a href="" hidden>重新连接</a></div>
+<script>
+  if (location.pathname === '/terminal') { document.body.setAttribute('data-term-win','1'); document.body.removeAttribute('data-starting'); }
+  else setTimeout(function(){
+    if (document.body.hasAttribute('data-starting')) document.querySelector('#tao-start a').hidden=false;
+  }, 10000);
+</script>
+<div id="notify-bar" class="notify-bar" hidden></div>
+
+<header>
+  <div class="header-row-1">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">T</span>
+      <div class="brand-text">
+        <h1>Tao 工作台</h1>
+        <span id="greeting" class="greeting"></span>
+      </div>
+    </div>
+    <span id="conn" class="conn off" title="实时连接状态">●</span>
+    <!-- UX20-7a（R7）：顶层统一动作组，恰四钮、DOM 顺序即规格顺序；两个模式都可见，不因 feature 开关藏 -->
+    <nav id="multi-shortcuts" aria-label="多元台快捷操作">
+      <button type="button" data-shortcut="palette-btn"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 6 6"/></svg>搜索命令<kbd>Ctrl K</kbd></button>
+      <button type="button" data-shortcut="wo-btn">团队工单</button>
+      <button type="button" data-shortcut="skills-btn">技能</button>
+      <button type="button" data-shortcut="git-log-btn">版本记录</button>
+    </nav>
+    <div class="header-actions" role="group" aria-label="常用操作">
+      <button type="button" id="work-tools" aria-expanded="false">工具</button>
+      <button id="term-window-btn" type="button" title="在新窗口查看沙箱桌面屏幕" aria-label="在新窗口查看沙箱桌面屏幕">🖥 查看屏幕</button>
+      <button id="mount-btn" type="button" title="打开工作文件夹（WSL2 直连）" aria-label="📂 打开文件夹">📂 打开文件夹</button>
+      <select id="ui-mode-toggle" aria-label="切换工作台" disabled>
+        <option value="pro">编程台 · Herdr</option><option value="simple">对话台 · Codex</option><option value="multi">多元台</option>
+      </select>
+      <button id="ui-settings-btn" type="button" title="设置：外观、伙伴、AI 接入、功能、关于">⚙ 设置</button>
+    </div>
+  </div>
+  <!-- UX20-7a：次级工具容器两模式共用——简洁：AI 状态/工具组＋视图组；专业：视图/AI 与密钥/文件版本/团队工具/外观五组 -->
+  <div class="pro-toolbar">
+    <div class="simple-tools-group">
+      <button id="ui-ai-pill" class="ui-pill warn" type="button" title="点这里去贴 AI 的密钥">还没接入 AI，去设置</button>
+      <button id="ui-tools-btn" type="button" hidden title="打开了的功能都在这里">工具 ▾</button>
+      <div id="ui-tools-menu" class="ui-menu" role="menu" hidden></div>
+    </div>
+    <div class="toolbar-group view-group">
+      <span class="toolbar-group-label">视图</span>
+      <span class="badge">v0.29.3</span>
+      <div id="view-switch" class="view-switch" role="tablist">
+        <button data-view="chat" class="active" role="tab">对话</button>
+        <button data-view="split" role="tab">对照分屏</button>
+        <button data-view="term" role="tab" data-ui-pro="终端" data-ui-simple="⌨ 终端">⌨ 纯终端</button>
+      </div>
+    </div>
+    <div class="toolbar-group pro-group">
+      <span class="toolbar-group-label">AI 与密钥</span>
+      <button id="llm-capsule" class="quota-aux quota-capsule" title="大模型启动器：贴 API 密钥、选模型、实测亮灯（点击展开）">🚦 启动器加载中…</button>
+      <div id="llm-panel" class="quota-panel llm-panel" hidden>
+        <div class="q-row"><span id="llm-dot" class="llm-dot"></span><b data-ui-pro="大模型启动器" data-ui-simple="AI 接入">大模型启动器</b><span id="llm-state-line" class="muted"></span></div>
+        <div id="llm-detail-line" class="q-seats"></div>
+        <div id="llm-ready-info" class="q-seats" hidden></div>
+        <div id="llm-form">
+          <label class="tel-label" for="llm-key">API 密钥</label>
+          <input id="llm-key" type="password" autocomplete="off" placeholder="贴入 API 密钥（只随本次请求发送，不保存、不回显）">
+          <div class="q-row"><b data-ui-pro="预设接口" data-ui-simple="选哪家 AI">预设接口</b></div>
+          <!-- 第 50 班（README 四十.33.1）：预设卡动态渲染（五家可直连＋自定义＋两灰卡），与向导第三步共用 llmCardsHtml() -->
+          <div id="llm-presets" class="ui-cards llm-presets" role="radiogroup" aria-label="选哪家 AI"></div>
+          <div class="q-row"><b data-ui-pro="模型方案" data-ui-simple="用哪个模型">模型方案</b></div>
+          <div class="q-row"><label><input type="radio" name="llm-mode" value="auto" checked> 按角色分工（推荐）</label></div>
+          <div class="q-row"><label><input type="radio" name="llm-mode" value="single"> 全部席位用同一个模型</label></div>
+          <div class="q-row" id="llm-single-row" hidden>
+            <select id="llm-model-select" title="选预设模型"></select>
+            <input id="llm-model-custom" placeholder="或手填模型名" autocomplete="off">
+          </div>
+          <details class="mount-adv" id="llm-adv">
+            <summary>高级：接口地址</summary>
+            <input id="llm-base" placeholder="https://…" autocomplete="off">
+          </details>
+          <div class="q-actions">
+            <button id="llm-save-btn" data-ui-pro="保存并测试" data-ui-simple="测一下并保存">保存并测试</button>
+            <button id="llm-retest-btn" hidden data-ui-pro="重新测试" data-ui-simple="再测一次">重新测试</button>
+          </div>
+          <div id="llm-msg" class="muted small"></div>
+        </div>
+      </div>
+      <button id="quota-capsule" class="quota-aux quota-capsule" title="智谱 GLM Token 配额（点击展开）">⚡ 配额加载中…</button>
+      <div id="quota-panel" class="quota-panel" hidden></div>
+      <button id="feishu-btn" title="密钥库：凭据代码表 / 保险箱解锁 / 扫描 wiki / 待登记；飞书通道设置也在内" data-ui-pro="🔑 密钥库" data-ui-simple="🔑 密码锁与飞书">🔑 密钥库</button>
+      <button id="vault-setup-btn" title="飞书通道与保险箱：可以以后再配，也可以让 AI 帮你配（容器内密钥库）" data-ui-pro="🔑 飞书与保险箱" data-ui-simple="🔑 密码锁与飞书">🔑 飞书与保险箱</button>
+    </div>
+    <div class="toolbar-group pro-group">
+      <span class="toolbar-group-label">文件版本</span>
+      <button id="git-commit-btn" title="把 /share 当前状态提交为一个版本（可回溯可恢复）">📝 提交版本</button>
+      <button id="git-log-btn" title="历史版本：回看每次提交，可恢复到任一版本">🕘 历史版本</button>
+    </div>
+    <div class="toolbar-group pro-group">
+      <span class="toolbar-group-label">团队工具</span>
+      <button id="wo-btn" title="沙箱工单板：在途 / 验收 / 打回">📋 工单板</button>
+      <button id="skills-btn" title="技能货架：搜索 / 调用 / 开关减法">🧩 技能货架</button>
+      <button id="palette-btn" title="全局命令面板（Ctrl+K）">⌘ 快捷 <span class="kbd-hint">Ctrl+K</span></button>
+    </div>
+  </div>
+</header>
+
+<div id="llm-notify" class="llm-notify" hidden>
+  <span id="llm-notify-text"></span>
+  <button id="llm-notify-go" class="notify-go">去设置</button>
+  <button id="llm-notify-x" class="notify-x" title="本页暂不提示">✕</button>
+</div>
+
+<main>
+  <nav id="pane-list" aria-label="组队与席位树"></nav>
+
+  <aside id="agent-info" aria-label="当前角色"></aside>
+  <section id="stage" data-view="chat">
+    <div id="task-head"><strong id="task-heading"></strong><span id="task-project"></span><button type="button" data-desk-action="terminal">打开终端</button></div>
+    <div id="bridge-title" hidden></div>
+    <div id="studio-strip"><div id="ws-tabs" aria-label="空间内Tab栏"></div><button id="studio-files" type="button" data-desk-action="inspector" aria-controls="agent-workspace" hidden>工作目录</button></div>
+    <div id="footman-subbar" hidden aria-label="footman 班组子导航"></div>
+    <div id="stage-bar">
+      <span id="seat-title" class="seat-title"></span>
+      <button type="button" id="hub-fallback" data-desk-action="taskhub" hidden>任务台</button>
+      <span id="source-badge" class="source-badge" title="消息来源：jsonl=真实会话记录 / pty=终端解析">source: -</span>
+      <span class="stage-tel">
+        <label class="tel-label" for="model-select">模型</label>
+        <select id="model-select" title="在线切换模型（按新模型重拉席位）">
+          <option value="">—</option>
+          <option value="glm-5.4[1m]">glm-5.4[1m]</option>
+          <option value="glm-5.3-flash[1m]">glm-5.3-flash[1m]</option>
+          <option value="glm-4.7">glm-4.7</option>
+        </select>
+        <label class="tel-label" for="effort-select">思考</label>
+        <select id="effort-select" title="切换思考程度">
+          <option value="">—</option>
+          <option value="low">low</option>
+          <option value="medium">medium</option>
+          <option value="high">high</option>
+          <option value="max">max</option>
+        </select>
+        <span class="ctx-wrap" title="上下文占用（>70% 标黄建议清屏）">
+          <span class="ctx-bar" id="ctx-bar"><span id="ctx-fill"></span></span>
+          <span id="ctx-text" class="ctx-text">上下文 — tok</span>
+        </span>
+        <span id="session-id" class="session-id" title="当前 8 位会话 ID"></span>
+      </span>
+      <span class="ui-more-wrap"><button id="ui-more-btn" type="button" title="更多操作" aria-label="更多操作">⋯</button>
+        <div id="ui-more-menu" class="ui-menu" role="menu" hidden></div></span>
+      <span class="stage-actions">
+        <button id="hist-btn" title="历史会话只读回看">📜 历史会话</button>
+        <button id="clear-btn" title="一键 /clear 开新会话（终端与对话同步）">⏭ /clear</button>
+        <!-- 第 49 班（README 四十.32.1②）：专业模式席位条「⋯」收纳——三钮原样移入菜单（id/onclick/hidden 逻辑不变） -->
+        <button id="pro-more-btn" type="button" title="更多席位操作：启动真引擎 / 重启席位 / 关闭席位" aria-label="更多席位操作">⋯</button>
+        <div id="pro-more-menu" class="ui-menu" role="menu" hidden>
+          <button id="launch-btn" title="启动当前席位的 Tao 引擎">▶ 启动真引擎</button>
+          <button id="restart-btn" title="按当前席位类型重启程序">↻ 重启席位</button>
+          <button id="close-btn" title="关闭非核心席位（队长受保护）">✕ 关闭席位</button>
+        </div>
+      </span>
+    </div>
+
+    <div id="stage-views">
+      <div id="chat-view" class="view active">
+        <div id="ui-resume-banner" hidden></div>
+        <div id="chat-stream"><div class="stream-hint" role="status">正在连接工作空间…</div></div>
+        <button id="chat-scroll-bottom" hidden title="回到底部">↓ 回到底部</button>
+      </div>
+
+      <div id="term-view" class="view">
+        <!-- 第 48a 班（README 四十.29.1 第 3 条）：独立终端窗口的窄栏——静态写好、默认 hidden，/terminal 独立模式才显示 -->
+        <div id="term-win-bar" hidden>
+          <span id="term-win-name"></span>
+          <span id="term-win-status"></span>
+          <span class="term-win-gap"></span>
+          <a id="term-win-home" href="/">回到主页</a>
+          <select id="term-win-switch" aria-label="换一位伙伴"></select>
+        </div>
+        <div id="code-strip"><strong id="terminal-title"></strong><select id="peer-pick" aria-label="选择对照席位"></select><button id="peer-toggle" aria-expanded="false" type="button">分屏</button></div>
+        <div id="term-box" tabindex="0" title="点击此处后可直接键入：普通字符、中文输入法、Enter/Tab/Esc/方向键/Ctrl+C 等">
+          <pre id="term-screen"></pre>
+          <textarea id="term-ime" class="term-ime" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="终端输入代理（支持中文输入法）"></textarea>
+        </div>
+        <button id="scroll-bottom" hidden title="回到底部">↓ 回到底部</button>
+        <div id="term-bar"></div>
+        <div id="vkeys" class="vkeys"></div>
+      </div>
+      <section id="terminal-peer" hidden><div><strong id="peer-label"></strong><button type="button" id="peer-swap">切到此席</button><button type="button" id="peer-close">收起</button></div><pre id="peer-output"></pre></section>
+    </div>
+
+    <div id="squad-view" class="view">
+      <div id="feed-members" aria-label="全队成员状态"></div>
+      <div id="feed-stream" aria-label="团队群聊时间线"></div>
+      <div id="feed-composer">
+        <label class="feed-target-label" for="feed-target">@</label>
+        <select id="feed-target" title="发送对象（默认队长）"></select>
+        <textarea id="feed-input" rows="1" placeholder="发给所选成员，Shift+Enter 换行…" enterkeyhint="send"></textarea>
+        <button id="feed-send">发送</button>
+      </div>
+    </div>
+
+    <div id="footman-grid-view" class="view">
+      <div id="footman-grid"></div>
+    </div>
+
+    <div id="ui-review-actions" hidden>
+      <button id="ui-review-resume" type="button" title="把这条旧对话恢复到这位伙伴的席上接着聊">接着聊</button>
+      <button id="ui-review-new" type="button" title="退出回看，回到这位伙伴的当前对话">新开一个对话</button>
+    </div>
+    <div id="ui-ask-note" hidden>回答之后才能继续发话</div>
+    <footer id="composer">
+      <div id="slash-pop" class="slash-pop" hidden></div>
+      <div id="quick-row" class="quick"></div>
+      <div id="ui-drop-hint" hidden>松手，把文件加到这条对话</div>
+      <div id="ui-attach-row" hidden></div>
+      <input type="file" id="ui-attach-file" multiple hidden>
+      <span id="bridge-target"></span>
+      <div class="input-row">
+        <button id="ui-attach-btn" type="button" aria-label="传文件" title="传文件">📎</button>
+        <label class="clear-toggle" title="发送前先清屏开新会话">
+          <input type="checkbox" id="clear-first">
+          <span>发送前清屏</span>
+        </label>
+        <textarea id="prompt-input" rows="1" placeholder="描述任务，输入 / 查看指令…" enterkeyhint="send"></textarea>
+        <button id="stop-btn" type="button" hidden title="停下正在生成（Ctrl+C；已产出内容保留）">⛔ 停下</button>
+        <button id="send-btn">发送</button>
+      </div>
+    </footer>
+  </section>
+  <aside id="agent-workspace" aria-label="工作区">
+    <h2>工作目录</h2>
+    <strong id="workspace-seat"></strong><div id="workspace-path" class="workspace-path"></div>
+    <h3>文件<button type="button" data-desk-action="refresh">刷新</button></h3>
+    <div id="workspace-activity" aria-live="polite"></div>
+    <button type="button" data-desk-action="files">打开共享文件夹</button>
+    <button type="button" data-desk-action="versions">版本记录</button>
+    <button type="button" data-desk-action="skills">技能</button>
+  </aside>
+</main>
+
+<!-- v0.25.0 设置中心（README 四十.2）：外观、伙伴、AI 接入、功能、关于；配置文件页第 46 班再加 -->
+<div id="ui-settings" class="modal ui-backdrop" hidden>
+  <section class="ui-sheet" role="dialog" aria-modal="true" aria-labelledby="ui-settings-title">
+    <div class="ui-sheet-head"><h2 id="ui-settings-title" tabindex="-1">设置</h2><button id="ui-settings-close" type="button" aria-label="关闭设置">✕</button></div>
+    <div class="ui-sheet-body">
+      <nav class="ui-snav" role="tablist" aria-label="设置类目">
+        <button type="button" role="tab" data-ui-tab="look" aria-selected="true">外观</button>
+        <button type="button" role="tab" data-ui-tab="partners" aria-selected="false">伙伴</button>
+        <button type="button" role="tab" data-ui-tab="ai" aria-selected="false">AI 接入</button>
+        <button type="button" role="tab" data-ui-tab="features" aria-selected="false">功能</button>
+        <button type="button" role="tab" data-ui-tab="about" aria-selected="false">关于</button>
+      </nav>
+      <div class="ui-spane" role="tabpanel">
+        <div data-ui-pane="look"></div>
+        <div data-ui-pane="partners" hidden>
+          <p class="ui-note">直接修改名称，点头像可上传自己的图片。</p>
+          <div id="ui-partner-list"></div>
+        </div>
+        <div data-ui-pane="ai" hidden>
+          <h3>AI 接入</h3>
+          <p class="ui-note">贴上 AI 的密钥，伙伴才能回话。现在没有可以先跳过，以后随时回来设。</p>
+          <div id="ui-ai-slot"></div>
+        </div>
+        <div data-ui-pane="features" hidden>
+          <div id="ui-feature-list"></div>
+          <p class="ui-note">打开的功能会出现在右上角的「工具」里（对话类的开在对话栏里）；全关就没有「工具」这个按钮。</p>
+        </div>
+        <div data-ui-pane="about" hidden>
+          <h3>关于</h3>
+          <p>这是一台跑在你自己电脑上的 AI 工作台，几位伙伴各管一摊。想改什么都在这里的「设置」里。</p>
+          <p class="ui-note" id="ui-about-version"></p>
+          <h3>新手引导</h3>
+          <p class="ui-note">第一次打开时走一遍的四步（选工作台、选伙伴、接入 AI）。想再看一遍，点下面这个按钮。</p>
+          <button id="ui-wizard-again" type="button" class="ui-btn sec">重新走一遍新手引导</button>
+          <h3>诊断</h3>
+          <p class="ui-note">出问题时把这份日志发给维护者：里面是最近的运行日志、席位状态与各窗口画面。密钥、令牌、口令一律先脱敏再导出。</p>
+          <button id="ui-debug-bundle" type="button" class="ui-btn sec">导出诊断日志</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- v0.25.0 初始化向导（README 四十.4.6、四十.10 第 6 条）：数据目录里还没有界面配置时自动进；「设置 → 关于」里可以重走 -->
+<div id="ui-wizard" hidden>
+  <section class="ui-wz" role="dialog" aria-modal="true" aria-labelledby="ui-wz-title">
+    <ol class="ui-wz-steps" aria-label="设置步骤">
+      <li data-wz-dst="1"><span class="ui-wz-n" aria-hidden="true">1</span>选工作台</li>
+      <li data-wz-dst="2"><span class="ui-wz-n" aria-hidden="true">2</span>选伙伴</li>
+      <li data-wz-dst="3"><span class="ui-wz-n" aria-hidden="true">3</span>接入 AI</li>
+      <li data-wz-dst="4"><span class="ui-wz-n" aria-hidden="true">4</span>完成</li>
+    </ol>
+    <div class="ui-wz-card">
+      <h1 id="ui-wz-title" tabindex="-1"></h1>
+      <p id="ui-wz-lead" class="ui-wz-lead"></p>
+      <div id="ui-wz-body"></div>
+      <div class="ui-wz-foot">
+        <div id="ui-wz-skip"></div>
+        <div id="ui-wz-nav"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<input type="file" id="ui-avatar-file" accept="image/*" hidden aria-label="上传头像图片">
+
+<div id="toast" class="toast" hidden></div>
+<div id="modal" class="modal" hidden></div>
+
+<div id="vault-setup-modal" class="modal" hidden aria-label="飞书与保险箱设置向导">
+  <div class="modal-card" style="width:min(480px,92vw)">
+    <h3>🔑 飞书与保险箱</h3>
+    <div id="vault-setup-dots" class="vault-dots" aria-label="向导步骤">
+      <span id="vault-setup-dot1" class="vdots on">1 说明</span>
+      <span id="vault-setup-dot2" class="vdots">2 飞书凭据</span>
+      <span id="vault-setup-dot3" class="vdots">3 保险箱口令</span>
+    </div>
+
+    <div id="vault-setup-step1" class="vault-step">
+      <p class="muted small">第 1 步 · 说明</p>
+      <p>工作台贴好 API 密钥就能用；飞书通道和保险箱可以以后再配，也可以让席位里的 AI 帮你配。</p>
+      <p class="muted small">飞书通道：让飞书里的人能直接找席位办事。保险箱口令：给飞书凭据和 API 密钥加密上锁，设了以后每次启动要输它解锁。点「下一步」继续。</p>
+      <div class="modal-actions"><button id="vault-setup-next1">下一步</button></div>
+    </div>
+
+    <div id="vault-setup-step2" class="vault-step" hidden>
+      <p class="muted small">第 2 步 · 飞书应用凭据（可选：不用飞书就都留空，直接点「下一步」）</p>
+      <label for="vault-setup-app-id">App ID</label>
+      <input id="vault-setup-app-id" autocomplete="off" placeholder="cli_ 开头的应用 ID">
+      <label for="vault-setup-app-secret">App Secret</label>
+      <input id="vault-setup-app-secret" type="password" autocomplete="new-password" placeholder="应用密钥（不保存、不回显）">
+      <div class="vault-test-row">
+        <button id="vault-setup-test-btn">先测一下</button>
+        <span id="vault-setup-test-out" class="muted small">测完再继续，也可以直接下一步。</span>
+      </div>
+      <div class="modal-actions">
+        <button id="vault-setup-next2">下一步</button>
+        <button id="vault-setup-back2" class="ghost">上一步</button>
+      </div>
+    </div>
+
+    <div id="vault-setup-step3" class="vault-step" hidden>
+      <p class="muted small">第 3 步 · 保险箱口令（用来加密飞书凭据，以后网页解锁用）</p>
+      <label for="vault-setup-pass1">保险箱口令（至少 6 位）</label>
+      <input id="vault-setup-pass1" type="password" autocomplete="new-password" placeholder="设置口令">
+      <label for="vault-setup-pass2">再输一遍</label>
+      <input id="vault-setup-pass2" type="password" autocomplete="new-password" placeholder="确认口令">
+      <div id="vault-setup-pass-err" class="login-err" hidden></div>
+      <div class="modal-actions">
+        <button id="vault-setup-go">完成设置</button>
+        <button id="vault-setup-back3" class="ghost">上一步</button>
+      </div>
+    </div>
+
+    <div id="vault-setup-error" class="login-err" hidden></div>
+    <div id="vault-setup-busy" class="muted small" hidden>正在设置…（建库＋入库＋解锁，约几秒）</div>
+    <div class="modal-actions">
+      <button id="vault-setup-skip" class="ghost">跳过，稍后再说</button>
+    </div>
+  </div>
+</div>
+
+<div id="palette" class="palette" hidden>
+  <div class="pal-card">
+    <input id="palette-input" placeholder="搜索：跳转席位 / 技能 / 视图 / 扩编 footman / 刷新配额…" autocomplete="off">
+    <div id="palette-list" class="pal-list"></div>
+    <button id="palette-close" class="ghost">关闭 (Esc)</button>
+  </div>
+</div>
+
+<aside id="mount-drawer" class="drawer" hidden aria-label="打开工作文件夹">
+  <div class="drawer-head">
+    <h2>📂 打开工作文件夹</h2>
+    <button id="mount-close" title="收起">✕</button>
+  </div>
+  <div class="sync-body">
+    <p id="mount-status" role="status" class="muted small"></p>
+    <div id="mount-local-block">
+      <h3>💠 工作文件夹（WSL2 直连）</h3>
+      <p class="muted small">Windows 10/11 的 WSL2 环境里，工作文件夹就在这条路径——不用装任何东西，直接当本地文件夹用：</p>
+      <div id="mount-wsl-path" class="sync-id">\\wsl.localhost\tao\share</div>
+      <div class="sync-row">
+        <button id="mount-wsl-copy">📋 复制路径</button>
+      </div>
+      <p class="muted small">可以把上面地址贴进资源管理器地址栏直接打开，像普通本地文件夹一样拖文件、改文档；也可使用启动器创建的桌面快捷方式。</p>
+    </div>
+  </div>
+</aside>
+
+<aside id="feishu-drawer" class="drawer" hidden aria-label="密钥库">
+  <div class="drawer-head">
+    <h2>🔑 密钥库</h2>
+    <button id="feishu-close" title="收起">✕</button>
+  </div>
+  <div class="sync-body">
+    <h3>状态</h3>
+    <div id="feishu-status" class="fs-status muted small">加载中…</div>
+
+    <h3>凭据保险箱</h3>
+    <div id="vault-status" class="fs-status muted small">—</div>
+    <div id="vault-unlock-row" class="sync-row" hidden>
+      <input id="vault-pass" type="password" placeholder="输入口令解锁（不保存、不回显）" autocomplete="off">
+      <button id="vault-unlock-btn">解锁</button>
+    </div>
+    <div id="vault-lock-row" class="sync-row" hidden>
+      <button id="vault-lock-btn">🔒 立即上锁</button>
+    </div>
+    <div id="vault-error" class="muted small" hidden></div>
+
+    <h3>密钥代码表</h3>
+    <div id="vault-refs-locked" class="muted small" hidden>请先解锁</div>
+    <div id="vault-refs-list" class="vault-refs-list"></div>
+    <div id="vault-refs-error" class="muted small" hidden></div>
+    <div id="vault-refs-form">
+      <input id="vault-refs-name" placeholder="名字（小写字母／数字／下划线，≤40 位）" autocomplete="off">
+      <input id="vault-refs-value" type="password" placeholder="真值（只随本次请求发送，不显示不保存）" autocomplete="new-password">
+      <input id="vault-refs-note" placeholder="备注（可选，≤200 字）" autocomplete="off">
+      <div class="sync-row">
+        <button id="vault-refs-add-btn">登记条目</button>
+        <button id="vault-refs-refresh" class="ghost">刷新</button>
+      </div>
+    </div>
+
+    <h3>扫描 wiki</h3>
+    <div class="sync-row">
+      <button id="vault-scan-btn">扫描 wiki</button>
+      <button id="vault-scan-apply" class="ghost">全部替换</button>
+    </div>
+    <div id="vault-scan-out" class="vault-scan-out muted small"></div>
+    <div id="vault-archive-count" class="muted small" hidden></div>
+
+    <h3>待登记</h3>
+    <div id="vault-refs-pending" class="vault-pending muted small">（打开面板时检查）</div>
+
+    <h3>绑定主人</h3>
+    <div id="feishu-bind">
+      <div id="feishu-bind-unbound">
+        <div class="sync-row"><button id="feishu-code-btn">生成绑定码</button></div>
+        <div id="feishu-code-wrap" hidden>
+          <div id="feishu-code" class="fs-code">——</div>
+          <div id="feishu-code-ttl" class="muted small"></div>
+        </div>
+        <ol class="mount-steps">
+          <li>手机或电脑飞书里搜索机器人名字，打开与它的对话</li>
+          <li>把这串数字发给它</li>
+          <li>回到这里，绑定成功会自动显示</li>
+        </ol>
+      </div>
+      <div id="feishu-bind-bound" hidden>
+        <div>主人：<b id="feishu-master"></b> <span class="muted small">绑定于 <span id="feishu-bound-at"></span></span></div>
+        <div class="sync-row"><button id="feishu-unbind">解绑</button></div>
+      </div>
+    </div>
+
+    <h3>设置</h3>
+    <div id="feishu-config">
+      <label class="fs-label" for="feishu-duty">值班席位</label>
+      <select id="feishu-duty" title="飞书派任务时接单的队长席位"></select>
+      <label class="fs-label" for="feishu-url">网页地址</label>
+      <input id="feishu-url" placeholder="手机上能打开的本网页地址，用于提醒卡片上的「打开网页」按钮，可留空" autocomplete="off">
+      <label class="fs-check"><input type="checkbox" id="feishu-notify"> 席位等待确认时发飞书提醒</label>
+      <div class="sync-row"><button id="feishu-save">保存设置</button></div>
+    </div>
+
+    <h3>试一试</h3>
+    <div id="feishu-test">
+      <div class="sync-row">
+        <button id="feishu-test-send">发一条测试消息到我的飞书</button>
+        <button id="feishu-test-ask">发一张带按钮的提问卡片</button>
+      </div>
+      <div id="feishu-ask-state" class="muted small" hidden></div>
+    </div>
+    <div id="feishu-error" class="muted small" hidden></div>
+  </div>
+</aside>
+
+<aside id="git-drawer" class="drawer" hidden aria-label="历史版本">
+  <div class="drawer-head">
+    <h2>🕘 历史版本 <span id="git-count" class="muted"></span></h2>
+    <button id="git-close" title="收起">✕</button>
+  </div>
+  <div class="drawer-bulk">
+    <span class="muted small">/share 的本地版本史：收录、分拣、快照与手动提交都在这里；可恢复到任一版本（恢复前自动保存当前状态）。保险箱目录永不入库、不参与恢复。</span>
+  </div>
+  <div id="git-unavailable" class="muted small" style="padding:0 14px" hidden></div>
+  <div id="git-list" class="drawer-list"></div>
+</aside>
+
+<aside id="skills-drawer" class="drawer" hidden aria-label="技能货架">
+  <div class="drawer-head">
+    <h2>🧩 技能货架 <span id="skills-count" class="muted"></span></h2>
+    <button id="skills-close" title="收起">✕</button>
+  </div>
+  <div class="drawer-tools">
+    <input id="skills-search" placeholder="搜索技能名 / 描述…" autocomplete="off">
+    <select id="skills-cat">
+      <option value="">全部分类</option>
+    </select>
+  </div>
+  <div class="drawer-bulk">
+    <button data-bulk="enable_all">全部开启</button>
+    <button data-bulk="portable_only">仅留可用</button>
+    <button data-bulk="disable_host_only">关掉依赖宿主</button>
+    <span class="muted small">开关对新开/重启的席位生效</span>
+  </div>
+  <div id="skills-list" class="drawer-list"></div>
+</aside>
+
+<aside id="wo-drawer" class="drawer" hidden aria-label="工单板">
+  <div class="drawer-head">
+    <h2>📋 沙箱工单板</h2>
+    <button id="wo-close" title="收起">✕</button>
+  </div>
+  <div class="muted small" style="padding:0 14px">派单→执行→验收 全程在本沙箱内流转，不触碰宿主在途台账</div>
+  <div id="wo-list" class="drawer-list"></div>
+</aside>
+
+<script src="/ansi.js?v=0.29.3-rename3"></script>
+<script>
+/* frontend/icons.js — 由 W/uibase1_build_icons.py 生成；图标内容来自 design/icons（Lucide v1.91.0，ISC）。 */
+
+/* UI-BASE-1 D：表情符号→线性图标渲染时替换（Lucide v1.91.0，ISC 许可，源自 design/icons/）。
+ * 只换骨架区的图标：元素 id、文案、title、aria-label 一律不动；对话内容（气泡/终端/附件名）不碰；
+ * 彩色席位灯（🟢🟡🔴⚪）按灯语保留不换。映射拿不准的（⏸ 等）不换，见本班回执。 */
+(function () {
+  var ICONS = {"wrench": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\" /></svg>", "crown": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\" />   <path d=\"M5 21h14\" /></svg>", "history": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" />   <path d=\"M3 3v5h5\" />   <path d=\"M12 7v5l4 2\" /></svg>", "house": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" />   <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" /></svg>", "monitor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\" />   <line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\" />   <line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\" /></svg>", "folder-open": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\" /></svg>", "key-round": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" />   <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" /></svg>", "lock": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" />   <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" /></svg>", "shield": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /></svg>", "message-square": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\" /></svg>", "settings": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" />   <circle cx=\"12\" cy=\"12\" r=\"3\" /></svg>", "gauge": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m12 14 4-4\" />   <path d=\"M3.34 19a10 10 0 1 1 17.32 0\" /></svg>", "zap": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" /></svg>", "pencil": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" />   <path d=\"m15 5 4 4\" /></svg>", "paperclip": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\" /></svg>", "octagon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z\" /></svg>", "clipboard-list": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\" />   <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\" />   <path d=\"M12 11h4\" />   <path d=\"M12 16h4\" />   <path d=\"M8 11h.01\" />   <path d=\"M8 16h.01\" /></svg>", "puzzle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\" /></svg>", "users": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" />   <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" />   <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" />   <circle cx=\"9\" cy=\"7\" r=\"4\" /></svg>", "upload": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3v12\" />   <path d=\"m17 8-5-5-5 5\" />   <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /></svg>", "sparkles": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" />   <path d=\"M20 2v4\" />   <path d=\"M22 4h-4\" />   <circle cx=\"4\" cy=\"20\" r=\"2\" /></svg>", "terminal": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 19h8\" />   <path d=\"m4 17 6-6-6-6\" /></svg>", "play": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" /></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M20 6 9 17l-5-5\" /></svg>", "triangle-alert": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\" />   <path d=\"M12 9v4\" />   <path d=\"M12 17h.01\" /></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" />   <path d=\"M3 3v5h5\" /></svg>", "pin": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 17v5\" />   <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" /></svg>", "x": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6 6 18\" />   <path d=\"m6 6 12 12\" /></svg>"};
+  var MAP = {
+    '\u{1F6E0}': 'wrench', '\u{1F6E0}️': 'wrench', '\u{1F527}': 'wrench',
+    '\u{1F451}': 'crown',
+    '\u{1F4DC}': 'history', '\u{1F558}': 'history',
+    '\u{1F5A5}': 'monitor', '\u{1F5A5}️': 'monitor',
+    '\u{1F4C2}': 'folder-open',
+    '\u{1F511}': 'key-round', '\u{1F510}': 'key-round',
+    '\u{1F512}': 'lock',
+    '\u{1F6E1}': 'shield', '\u{1F6E1}️': 'shield',
+    '\u{1F4AC}': 'message-square',
+    '⚙': 'settings', '⚙️': 'settings',
+    '\u{1F6A6}': 'gauge',
+    '⚡': 'zap',
+    '\u{1F4DD}': 'pencil',
+    '\u{1F4CE}': 'paperclip',
+    '⛔': 'octagon', '⛔️': 'octagon',
+    '\u{1F4CB}': 'clipboard-list',
+    '\u{1F9E9}': 'puzzle',
+    '\u{1F465}': 'users',
+    '\u{1F4E4}': 'upload',
+    '✨': 'sparkles',
+    '⌨': 'terminal', '⌨️': 'terminal',
+    '▶': 'play', '▶️': 'play',
+    '✅': 'check',
+    '⚠': 'triangle-alert', '⚠️': 'triangle-alert',
+    '↩': 'rotate-ccw', '↩️': 'rotate-ccw',
+    '\u{1F4CC}': 'pin',
+    '\u23F8': 'triangle-alert', '\u23F8️': 'triangle-alert',   /* UI-BASE-2：⏸＝席位变 blocked 的跨席提醒（等待确认），按 app 内「待确认＝⚠」同族对映 triangle-alert */
+    '✕': 'x',
+    '💠': 'folder-open',   /* UI-BASE-2 打回补做二：💠 工作文件夹（WSL2 直连）——彩色菱形与线性图标混排；语义按标题文字「工作文件夹」定，对映已有的 folder-open */
+    '⏭': 'rotate-ccw',    /* UI-BASE-2 打回补做二：⏭ /clear（开新会话）——语义＝回到干净起点，对映已有的 rotate-ccw（同 ↩） */
+    '\u{1F3E0}': 'house', '\u{1F3E0}\u{FE0F}': 'house'   /* UI-BASE-3：🏠 常驻服务（左栏分组名 span.name 等，文案来自名册/骨架渲染，源头换装覆盖不到，靠引擎换装）——Lucide house 入集（design/icons/house.svg，v1.91.0） */
+  };
+  /* UI-BASE-2 旧→新：旧版整域排除 #chat-stream/#feed-stream，把「新会话提示条」「历史回看条」「空态文案」这些骨架也漏掉了；
+     改成只按对话内容类排除（气泡、群聊气泡、TUI 行、回看文本、附件名、历史会话行、思考卡、工单正文、代码块、终端画面）。 */
+  /* UI-BASE-2 打回补做：提示条/历史条/网格空态这三类骨架改在 app.js 渲染点直接出图标（源头换装），
+     引擎不再事后替换它们——不加进 SKIP 就会跟「应用每拍 innerHTML 写回表情」的旧来源打拉锯。 */
+  var SKIP = 'svg,script,style,textarea,input,#term-screen,.fresh-banner,.history-banner,.fg-idle,.bubble,.feed-bubble,.fg-lines,.fg-msg-text,.ui-made-text,.ui-attach-item,.hist-row,.think-card,.wo-body,.md-pre,.md-code,[contenteditable="true"]';
+  var KEYS = Object.keys(MAP).sort(function (a, b) { return b.length - a.length; });
+  var rx = new RegExp(KEYS.map(function (k) { return k.replace(/[\u0000-\u001f]/g, ''); }).map(esc).join('|'), 'g');
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  window.__uibIcons = { swapped: 0 };
+  /* UI-BASE-2 打回补做二（主件·改时序）：骨架区的表情换装要赶在浏览器绘制之前。
+     旧→新：旧版 MutationObserver 回调里只挂一个 150ms 防抖的整页扫——浏览器早把彩色表情画上屏了（队长验收二的拉锯机理），
+     且整页扫每趟每个文本节点只换一个表情；新版在同一个回调里把「本次被改写、且不在 SKIP 里」的文本节点立刻换完
+     （一次把该节点里所有可换的表情都换掉），150ms 防抖的整页扫只留作首次加载与兜底。 */
+  function swapText(n) {
+    if (!n || n.nodeType !== 3 || !n.nodeValue) return 0;
+    var p = n.parentElement;
+    if (!p || !p.closest) return 0;
+    if (p.closest(SKIP)) return 0;
+    var txt = n.nodeValue, frag = null, pos = 0, count = 0, m;
+    rx.lastIndex = 0;
+    while ((m = rx.exec(txt))) {
+      var name = MAP[m[0]];
+      if (!name || !ICONS[name]) continue;
+      if (!frag) frag = document.createDocumentFragment();
+      if (m.index > pos) frag.appendChild(document.createTextNode(txt.slice(pos, m.index)));
+      var sp = document.createElement('span');
+      sp.className = 't-icon';
+      sp.innerHTML = ICONS[name];
+      frag.appendChild(sp);
+      pos = m.index + m[0].length;
+      count++;
+    }
+    if (!count) return 0;
+    frag.appendChild(document.createTextNode(txt.slice(pos)));
+    p.replaceChild(frag, n);
+    window.__uibIcons.swapped += count;
+    return count;
+  }
+  /* 只处理被改写的节点；SKIP 子树在元素层就剪掉（高频终端输出时不必往下走） */
+  function swapTree(root) {
+    if (!root) return 0;
+    if (root.nodeType === 3) return swapText(root);
+    if (root.nodeType !== 1 && root.nodeType !== 11 && root.nodeType !== 9) return 0;
+    if (root.nodeType === 1 && root.closest && root.closest(SKIP)) return 0;
+    var kids = [].slice.call(root.childNodes), n = 0;
+    for (var i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.nodeType === 3) n += swapText(c);
+      else if (c.nodeType === 1) n += swapTree(c);
+    }
+    return n;
+  }
+  function swap(root) { return swapTree(root); }
+  var st = document.createElement('style');
+  st.textContent = '.t-icon{display:inline-block;width:1em;height:1em;vertical-align:-0.15em;flex:none}.t-icon svg{width:100%;height:100%;display:block}';
+  document.head.appendChild(st);
+  swap(document.body);
+  window.uiIcon = function (name) { return ICONS[name] || ''; };   /* UI-BASE-2：app.js 渲染点直接出图标的取图口子（提示条/历史条/网格空态源头换装） */
+  var pend = false;
+  var obs = new MutationObserver(function (records) {
+    /* 同一个回调里立刻换装——MutationObserver 回调是微任务，跑在浏览器绘制之前：
+       页面上不会先露出彩色表情再被换回去（队长验收二指出的拉锯机理）。 */
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      if (r.type === 'childList') {
+        for (var j = 0; j < r.addedNodes.length; j++) swapTree(r.addedNodes[j]);
+      } else if (r.type === 'characterData') {
+        swapText(r.target);
+      }
+    }
+    obs.takeRecords();   /* 丢掉引擎自己插入 .t-icon 产生的记录：引擎不触发自己，不许死循环 */
+    if (pend) return;
+    pend = true;
+    setTimeout(function () { pend = false; swap(document.body); }, 150);   /* 兜底：首次加载与漏网时的整页扫 */
+  });
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+})();</script>
+<script src="/taskhub.js?v=0.29.3-launch1"></script>
+<script src="/app.js?v=0.29.3-team1-chat1"></script>
+<script type="module" src="/screen.js?v=0.29.3-ux4"></script>
+
+<!-- 第 53c 班：主页面 #screen-overlay 遮罩块整段删——「看屏幕」一律 window.open('/screen', …) 开独立窗，
+     遮罩只活在 /screen 独立页（backend/main.py 的 SCREEN_PAGE_HTML）里 -->
+</body>
+</html>

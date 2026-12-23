@@ -1,0 +1,216 @@
+#!/bin/sh
+# desktop.xstartup — 沙箱桌面启动内容（v0.17，README 二十九 2 小节）：
+# 起 fluxbox 窗管，再开一个跑 studio-herdr（显示全部席位）的终端窗口，
+# 把它按【像素】撑到近满屏。
+#
+# K2（补做）：旧版按标题找窗口再 windowsize，结果窗口停在 816x460（没撑开）——
+# 两个坑：① xterm/urxvt 的 -geometry 按【字符格】计数，不能拿来当像素用
+#   （实测 1280x760 格约等于 7680x9120 像素，终端直接建不出来）；
+#   ② **herdr 会把终端标题改成焦点席位名**（实测变成 "worker: cap1"），
+#   按标题 "Herdr · 全部席位" 搜根本搜不到窗口 → 缩放从未执行。
+# 现在按 WM_CLASS（xprop 实测 class="urxvt","URxvt"）找窗口，再按像素撑大；
+# 并留一个标题看门狗，把标题按回含 "Herdr" 的名字（验收按名字找窗口）。
+# 由 entrypoint.sh 在 Xvnc 端口就绪后调起；PATH 里补 /app/bin：studio-herdr 在那里。
+PATH="/app/bin:$PATH"
+export PATH
+
+# 垫片：fluxbox 默认样式启动时会跑 fbsetbg 设壁纸，镜像里没有壁纸工具
+# （Eterm／xli 等）就弹 xmessage 错误框盖住桌面——沙箱桌面不需要壁纸，
+# 垫一个 no-op fbsetbg 让样式壁纸调用直接成功消失（overlay 的
+# background: none／rootCommand 都压不住这个样式，实测）。
+mkdir -p "${HOME:-/root}/.desktop-bin"
+printf '#!/bin/sh\nexit 0\n' > "${HOME:-/root}/.desktop-bin/fbsetbg"
+chmod +x "${HOME:-/root}/.desktop-bin/fbsetbg"
+PATH="${HOME:-/root}/.desktop-bin:$PATH"
+export PATH
+
+fluxbox &
+FB_PID=$!
+
+# 等 fluxbox 把屏幕管起来再摆窗口
+sleep 2
+
+TERM_W=1280
+TERM_H=756
+if command -v xdpyinfo >/dev/null 2>&1; then
+  GEO=$(xdpyinfo 2>/dev/null | awk '/dimensions:/{print $2}')
+  W=${GEO%%x*}
+  H=${GEO##*x}
+  [ -n "${W:-}" ] && [ -n "${H:-}" ] && [ "$W" -gt 0 ] && [ "$H" -gt 0 ] && {
+    TERM_W="$W"
+    # 减去：fluxbox 标题栏 20 + 底部工具条 18 + 边框 4 ＝ 42，留 44 保险，
+    # 窗口底边不压到底部工具条（实测 1280x760 时压了工具条 2 像素）
+    TERM_H=$((H - 44))
+  }
+fi
+
+# 终端选型：xterm 在 --cap-drop ALL 下 spawn 走 initgroups()（需 CAP_SETGID，
+# 红线不许加 capability），实测起不来——优先 urxvt／st（不做用户组切换），
+# xterm 只作最后兜底（非裁权环境下可用）。
+EMU_TITLE="Herdr · 全部席位"
+if command -v urxvt >/dev/null 2>&1; then
+  urxvt -title "$EMU_TITLE" \
+        -fn "xft:WenQuanYi Micro Hei Mono:size=12" \
+        -e /app/bin/studio-herdr &
+elif command -v st >/dev/null 2>&1; then
+  st -t "$EMU_TITLE" \
+     -f "WenQuanYi Micro Hei Mono:size=12" \
+     -e /app/bin/studio-herdr &
+else
+  xterm -title "$EMU_TITLE" \
+        -fa "WenQuanYi Micro Hei Mono" -fs 12 \
+        -e /app/bin/studio-herdr &
+fi
+
+# 找终端窗口：先按标题（herdr 还没改标题的那一小会儿），再按 WM_CLASS。
+# 标题会被 herdr 改成席位名，所以 class 是可靠的那一路。
+find_term_win() {
+  w=$(xdotool search --name "$EMU_TITLE" 2>/dev/null | head -1)
+  [ -z "$w" ] && w=$(xdotool search --class urxvt 2>/dev/null | head -1)
+  [ -z "$w" ] && w=$(xdotool search --class URxvt 2>/dev/null | head -1)
+  echo "$w"
+}
+
+# 把窗口按像素撑到近满屏（xdotool 的 windowsize 是像素）；窗口位置交给
+# fluxbox（实测自动摆在 +1+20，正好让开标题栏与底部工具条）。
+if command -v xdotool >/dev/null 2>&1; then
+  WIN=""
+  i=0
+  while [ "$i" -lt 20 ]; do
+    WIN=$(find_term_win)
+    [ -n "$WIN" ] && break
+    sleep 0.5
+    i=$((i + 1))
+  done
+  if [ -n "${WIN:-}" ]; then
+    xdotool windowactivate "$WIN" 2>/dev/null || true
+    xdotool windowsize "$WIN" "$TERM_W" "$TERM_H" 2>/dev/null || true
+    # 复核一次：尺寸没跟上就再压一次（窗口刚映射时 WM 可能改回默认大小）
+    sleep 1
+    CUR_W=$(xwininfo -id "$WIN" 2>/dev/null | awk '/^  Width:/{print $2}')
+    if [ "${CUR_W:-0}" -lt "$TERM_W" ]; then
+      xdotool windowsize "$WIN" "$TERM_W" "$TERM_H" 2>/dev/null || true
+    fi
+
+    # 标题看门狗：herdr 把标题改成焦点席位名后，按名字找窗口就找不到了
+    # （验收用 xdotool search --name Herdr）——发现不含 "Herdr" 就按回去。
+    (
+      while true; do
+        w=$(xdotool search --class urxvt 2>/dev/null | head -1)
+        if [ -n "$w" ]; then
+          n=$(xdotool getwindowname "$w" 2>/dev/null)
+          case "$n" in
+            *Herdr*) ;;
+            *) xdotool set_window --name "$EMU_TITLE" "$w" 2>/dev/null || true ;;
+          esac
+        fi
+        sleep 2
+      done
+    ) &
+  fi
+fi
+
+# ---------- v0.18 浏览器进桌面（README 三十 2 小节）：dbus＋fcitx5＋Chromium ----------
+# 每一步失败只记日志、不中断脚本（浏览器／输入法起不来不影响桌面与主应用）。
+v18_log() {
+  echo "[xstartup v0.18] $*" >>/tmp/studio-desktop.log
+}
+
+# 1. 会话总线：dbus-daemon --session --fork --print-address，地址存 DBUS_SESSION_BUS_ADDRESS
+DBUS_SESSION_BUS_ADDRESS=""
+if command -v dbus-daemon >/dev/null 2>&1; then
+  _addr=$(dbus-daemon --session --fork --print-address 2>>/tmp/studio-desktop.log) || _addr=""
+  if [ -n "${_addr:-}" ]; then
+    DBUS_SESSION_BUS_ADDRESS="$_addr"
+    export DBUS_SESSION_BUS_ADDRESS
+  else
+    v18_log "WARN: dbus-daemon 起不来（无地址）"
+  fi
+else
+  v18_log "WARN: 没有 dbus-daemon"
+fi
+
+# 2. XDG_RUNTIME_DIR（fcitx5／dbus 会话要用的运行时目录）
+XDG_RUNTIME_DIR=/tmp/runtime-root
+mkdir -p "$XDG_RUNTIME_DIR" 2>>/tmp/studio-desktop.log
+chmod 700 "$XDG_RUNTIME_DIR" 2>>/tmp/studio-desktop.log
+export XDG_RUNTIME_DIR
+
+# 3. fcitx5 用户 profile 每次会话先写好（键盘＋拼音一组、DefaultIM=pinyin）再拉
+#    （在册教训：不先写会被旧进程的内存态覆盖；fcitx5 不把 /etc/xdg 当回退读）
+FCITX_DIR="${HOME:-/root}/.config/fcitx5"
+mkdir -p "$FCITX_DIR" 2>>/tmp/studio-desktop.log
+cat >"$FCITX_DIR/profile" <<'FCITX_PROFILE_EOF'
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=pinyin
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=pinyin
+Layout=
+
+[GroupOrder]
+0=Default
+FCITX_PROFILE_EOF
+
+# 4. 输入法／桌面环境导出，并原样落 /tmp/studio-desktop.env
+#    （给以后 docker exec 进来的验收与自动化用：set -a; . /tmp/studio-desktop.env; set +a）
+DISPLAY="${DISPLAY:-:99}"
+GTK_IM_MODULE=fcitx
+QT_IM_MODULE=fcitx
+XMODIFIERS=@im=fcitx
+export DISPLAY GTK_IM_MODULE QT_IM_MODULE XMODIFIERS
+{
+  echo "DISPLAY=$DISPLAY"
+  echo "GTK_IM_MODULE=$GTK_IM_MODULE"
+  echo "QT_IM_MODULE=$QT_IM_MODULE"
+  echo "XMODIFIERS=$XMODIFIERS"
+  echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"
+  echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"
+} >/tmp/studio-desktop.env 2>>/tmp/studio-desktop.log
+
+# 5. fcitx5 守护（--replace 接管残留实例）
+if command -v fcitx5 >/dev/null 2>&1; then
+  fcitx5 -d --replace >>/tmp/studio-desktop.log 2>&1 || v18_log "WARN: fcitx5 退出码 $?"
+else
+  v18_log "WARN: 没有 fcitx5"
+fi
+
+# 6. 拉起 Chromium（起始页 about:blank，经 studio-browser：CDP 在线开标签、不在线新拉）
+if [ -x /app/bin/studio-browser ]; then
+  /app/bin/studio-browser about:blank >>/tmp/studio-desktop.log 2>&1 \
+    || v18_log "WARN: studio-browser 退出码 $?"
+else
+  v18_log "WARN: /app/bin/studio-browser 不存在"
+fi
+
+# 7. Chromium 窗口出来（按 WM_CLASS 找，不按标题；再按 WM_WINDOW_ROLE=browser
+#    挑真浏览器窗——实测 Chromium 另有两个 200x200／10x10 的辅助窗 class 同为
+#    "chromium" 且排在搜索结果前面，不按 role 挑会最小化到辅助窗上）后最小化
+if command -v xdotool >/dev/null 2>&1; then
+  CW=""
+  i=0
+  while [ "$i" -lt 60 ]; do
+    for w in $(xdotool search --class chromium 2>/dev/null; \
+               xdotool search --class Chromium 2>/dev/null); do
+      case "$(xprop -id "$w" WM_WINDOW_ROLE 2>/dev/null)" in
+        *"browser"*) CW="$w"; break ;;
+      esac
+    done
+    [ -n "$CW" ] && break
+    sleep 1
+    i=$((i + 1))
+  done
+  if [ -n "$CW" ]; then
+    xdotool windowminimize "$CW" 2>/dev/null || v18_log "WARN: windowminimize 失败"
+  else
+    v18_log "WARN: 60 秒内没等到 chromium 窗口（最小化跳过）"
+  fi
+fi
+
+wait "$FB_PID"

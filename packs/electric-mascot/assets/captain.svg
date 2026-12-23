@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+  <!-- 电电犬：事务小管家（原创 SVG） -->
+  <circle cx="48" cy="52" r="32" fill="#ffd44d" stroke="#e8a10c" stroke-width="3"/>
+  <path d="M26 34 l-8 -16 14 8 M70 34 l8 -16 -14 8" fill="#ffd44d" stroke="#e8a10c" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="38" cy="48" r="4.5" fill="#4a3b20"/>
+  <circle cx="58" cy="48" r="4.5" fill="#4a3b20"/>
+  <circle cx="39.5" cy="46.5" r="1.5" fill="#fff"/>
+  <circle cx="59.5" cy="46.5" r="1.5" fill="#fff"/>
+  <ellipse cx="30" cy="58" rx="4" ry="2.5" fill="#ffb0c4" opacity="0.8"/>
+  <ellipse cx="66" cy="58" rx="4" ry="2.5" fill="#ffb0c4" opacity="0.8"/>
+  <path d="M43 58 q5 5 10 0" stroke="#4a3b20" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="48" cy="54" rx="3.5" ry="2.5" fill="#4a3b20"/>
+  <rect x="58" y="64" width="18" height="22" rx="4" fill="#fff7e0" stroke="#e8a10c" stroke-width="2"/>
+  <line x1="62" y1="70" x2="72" y2="70" stroke="#a08a5a" stroke-width="2"/>
+  <line x1="62" y1="75" x2="72" y2="75" stroke="#a08a5a" stroke-width="2"/>
+  <line x1="62" y1="80" x2="68" y2="80" stroke="#a08a5a" stroke-width="2"/>
+  <path d="M14 20 l4 8 8 1 -6 6 2 8 -8 -4 -8 4 2 -8 -6 -6 8 -1z" fill="#ffb020"/>
+</svg>

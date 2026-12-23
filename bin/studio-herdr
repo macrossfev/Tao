@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# studio-herdr — 桌面里启动 herdr 界面的唯一正确姿势（v0.17，README 二十九 0 小节）：
+# 不带沙箱的 HERDR_SOCKET_PATH／HERDR_CONFIG_PATH／HOME 启动 herdr 界面，
+# 它会自己另起一个野 server（队长 18:53 实测多出 /root/.config/herdr 的野服务）——
+# 本包装脚本先把三个环境钉到沙箱路径，再 exec herdr "$@"。
+set -euo pipefail
+
+export HERDR_SOCKET_PATH="${HERDR_SOCKET_PATH:-/tmp/herdr-sandbox-home/herdr.sock}"
+export HERDR_CONFIG_PATH="${HERDR_CONFIG_PATH:-/tmp/herdr-sandbox-home/config.toml}"
+export HOME="${HOME:-/tmp/herdr-sandbox-home}"
+export TERM="${TERM:-xterm-256color}"
+
+exec herdr "$@"

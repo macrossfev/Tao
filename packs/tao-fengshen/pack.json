@@ -1,0 +1,107 @@
+{
+  "id": "tao-fengshen",
+  "name": "封神演义",
+  "description": "样子稿 v2「封神演义」真实皮肤包：宣纸玄金东方仙侠，朱砂做主色、鎏金做辅色。",
+  "theme": {
+    "--bg": "#F5EEDF",
+    "--panel": "#ECE1CB",
+    "--panel-2": "#FBF5E8",
+    "--border": "#DCCCA8",
+    "--text": "#37291D",
+    "--muted": "#5E4C38",
+    "--accent": "#A63B2A",
+    "--accent-2": "#7A5E14",
+    "--danger": "#A63B2A",
+    "--ok": "#4A6B1F",
+    "--user-bubble": "#A63B2A",
+    "--agent-bubble": "#FBF5E8",
+    "--radius": "10px",
+    "--font": "\"Noto Serif SC\",\"Source Han Serif SC\",\"STSong\",\"SimSun\",system-ui,serif"
+  },
+  "extra_css": "/packs/tao-fengshen/extra.css",
+  "greeting": "封神榜已展，诸神就位——吩咐便是。",
+  "status_text": {
+    "idle": "静候法旨",
+    "working": "布阵施法",
+    "blocked": "天机未明",
+    "done": "功成收令",
+    "unknown": "云里雾里"
+  },
+  "quick": {
+    "/demo": "点将出征",
+    "/status": "观星问卦",
+    "/help": "查阅天书"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "cap1",
+      "title": "队长席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/captain-normal.png",
+        "working": "/packs/ntd-default/assets/captain-thinking.png",
+        "blocked": "/packs/ntd-default/assets/captain-worried.png",
+        "done": "/packs/ntd-default/assets/captain-smile.png"
+      }
+    },
+    "footman": {
+      "display_name": "跑腿兵",
+      "title": "通用执行席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/footman.svg",
+        "working": "/packs/ntd-default/assets/footman.svg",
+        "blocked": "/packs/ntd-default/assets/footman.svg",
+        "done": "/packs/ntd-default/assets/footman.svg"
+      }
+    },
+    "solo1": {
+      "display_name": "solo1",
+      "title": "单人席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/solo.svg",
+        "working": "/packs/ntd-default/assets/solo.svg",
+        "blocked": "/packs/ntd-default/assets/solo.svg",
+        "done": "/packs/ntd-default/assets/solo.svg"
+      }
+    },
+    "Resident": {
+      "display_name": "常驻坞",
+      "title": "常驻服务合集",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/resident.svg",
+        "working": "/packs/ntd-default/assets/resident.svg",
+        "blocked": "/packs/ntd-default/assets/resident.svg",
+        "done": "/packs/ntd-default/assets/resident.svg"
+      }
+    },
+    "wiki": {
+      "display_name": "wiki",
+      "title": "常驻·知识库管理员",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/wiki.svg",
+        "working": "/packs/ntd-default/assets/wiki.svg",
+        "blocked": "/packs/ntd-default/assets/wiki.svg",
+        "done": "/packs/ntd-default/assets/wiki.svg"
+      }
+    },
+    "vnc": {
+      "display_name": "vnc",
+      "title": "常驻·桌面操作席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/vnc.svg",
+        "working": "/packs/ntd-default/assets/vnc.svg",
+        "blocked": "/packs/ntd-default/assets/vnc.svg",
+        "done": "/packs/ntd-default/assets/vnc.svg"
+      }
+    },
+    "mechanics": {
+      "display_name": "mechanics",
+      "title": "常驻·系统维护席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/solo.svg",
+        "working": "/packs/ntd-default/assets/solo.svg",
+        "blocked": "/packs/ntd-default/assets/solo.svg",
+        "done": "/packs/ntd-default/assets/solo.svg"
+      }
+    }
+  }
+}

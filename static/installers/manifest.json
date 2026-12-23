@@ -1,0 +1,24 @@
+[
+  {
+    "id": "winfsp",
+    "name": "WinFsp",
+    "version": "2.2",
+    "filename": "winfsp-2.2.26323.msi",
+    "size": 2220032,
+    "size_text": "2.1 MB",
+    "sha256": "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b331c7e19",
+    "note": "Windows FUSE 文件系统驱动，rclone 挂盘依赖它（挂载脚本会自动安装，一般不用手动下载）",
+    "source_url": "https://github.com/winfsp/winfsp/releases/tag/v2.2"
+  },
+  {
+    "id": "rclone",
+    "name": "rclone（Windows 64 位）",
+    "version": "1.76.0",
+    "filename": "rclone-v1.76.0-windows-amd64.zip",
+    "size": 32193987,
+    "size_text": "30.7 MB",
+    "sha256": "8b4fd2737ade4e70c057ef4a49deb7cffe94b0fb9d7587c189d149823f21a1dc",
+    "note": "解压后取 rclone.exe，用于执行挂载命令",
+    "source_url": "https://github.com/rclone/rclone/releases/tag/v1.76.0"
+  }
+]

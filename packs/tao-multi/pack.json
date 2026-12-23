@@ -1,0 +1,309 @@
+{
+  "id": "tao-multi",
+  "name": "多元台",
+  "description": "人物、对话与工作区，按套包切换。",
+  "greeting": "多元台",
+  "theme": {
+    "--bg": "#090a0d",
+    "--panel": "#12151b",
+    "--panel-2": "#1b2029",
+    "--text": "#f4f5f7",
+    "--border": "#52262b",
+    "--accent": "#ff8585",
+    "--accent-2": "#c1ccdc",
+    "--muted": "#b5bfce",
+    "--ok": "#83d9a4",
+    "--danger": "#ff9a9a",
+    "--user-bubble": "#342025",
+    "--agent-bubble": "#191f2a",
+    "--selection": "#392127",
+    "--line": "#8a6b70",
+    "--on-accent": "#170f10",
+    "--radius": "4px",
+    "--font": "ui-monospace,Consolas,monospace"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "奥黛丽",
+      "title": "队长席",
+      "character": "audrey",
+      "avatars": {
+        "idle": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-normal.png",
+        "working": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-determined.png",
+        "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-thinking.png",
+        "blocked": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-worried.png",
+        "done": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-smile.png",
+        "error": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-sad.png",
+        "unknown": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-normal.png"
+      }
+    },
+    "solo1": {
+      "display_name": "莉莉娜",
+      "title": "单人席",
+      "character": "relena",
+      "avatars": {
+        "idle": "/packs/tao-multi/suites/627d6a655daf3edc/relena-normal.png",
+        "working": "/packs/tao-multi/suites/627d6a655daf3edc/relena-determined.png",
+        "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/relena-thinking.png",
+        "blocked": "/packs/tao-multi/suites/627d6a655daf3edc/relena-worried.png",
+        "done": "/packs/tao-multi/suites/627d6a655daf3edc/relena-smile.png",
+        "error": "/packs/tao-multi/suites/627d6a655daf3edc/relena-sad.png",
+        "unknown": "/packs/tao-multi/suites/627d6a655daf3edc/relena-normal.png"
+      }
+    },
+    "footman": {
+      "display_name": "斯塔克",
+      "title": "通用执行席",
+      "character": "stark",
+      "avatars": {
+        "idle": "/packs/tao-multi/suites/627d6a655daf3edc/stark-normal.png",
+        "working": "/packs/tao-multi/suites/627d6a655daf3edc/stark-determined.png",
+        "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/stark-thinking.png",
+        "blocked": "/packs/tao-multi/suites/627d6a655daf3edc/stark-worried.png",
+        "done": "/packs/tao-multi/suites/627d6a655daf3edc/stark-smile.png",
+        "error": "/packs/tao-multi/suites/627d6a655daf3edc/stark-sad.png",
+        "unknown": "/packs/tao-multi/suites/627d6a655daf3edc/stark-normal.png"
+      }
+    },
+    "Resident": {
+      "display_name": "奥黛丽",
+      "title": "常驻服务合集",
+      "character": "audrey",
+      "avatars": {
+        "idle": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-normal.png",
+        "working": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-determined.png",
+        "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-thinking.png",
+        "blocked": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-worried.png",
+        "done": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-smile.png",
+        "error": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-sad.png",
+        "unknown": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-normal.png"
+      }
+    },
+    "vnc": {
+      "display_name": "拉克丝",
+      "title": "常驻·桌面操作席",
+      "character": "lacus",
+      "avatars": {
+        "idle": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-normal.png",
+        "working": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-determined.png",
+        "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-thinking.png",
+        "blocked": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-worried.png",
+        "done": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-smile.png",
+        "error": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-sad.png",
+        "unknown": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-normal.png"
+      }
+    },
+    "wiki": {
+      "display_name": "妮娜",
+      "title": "常驻·知识库管理员",
+      "character": "nina",
+      "avatars": {
+        "idle": "/packs/tao-multi/suites/627d6a655daf3edc/nina-normal.png",
+        "working": "/packs/tao-multi/suites/627d6a655daf3edc/nina-determined.png",
+        "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/nina-thinking.png",
+        "blocked": "/packs/tao-multi/suites/627d6a655daf3edc/nina-worried.png",
+        "done": "/packs/tao-multi/suites/627d6a655daf3edc/nina-smile.png",
+        "error": "/packs/tao-multi/suites/627d6a655daf3edc/nina-sad.png",
+        "unknown": "/packs/tao-multi/suites/627d6a655daf3edc/nina-normal.png"
+      }
+    },
+    "mechanics": {
+      "display_name": "斯塔克",
+      "title": "常驻·系统维护席",
+      "character": "stark",
+      "avatars": {
+        "idle": "/packs/tao-multi/suites/627d6a655daf3edc/stark-normal.png",
+        "working": "/packs/tao-multi/suites/627d6a655daf3edc/stark-determined.png",
+        "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/stark-thinking.png",
+        "blocked": "/packs/tao-multi/suites/627d6a655daf3edc/stark-worried.png",
+        "done": "/packs/tao-multi/suites/627d6a655daf3edc/stark-smile.png",
+        "error": "/packs/tao-multi/suites/627d6a655daf3edc/stark-sad.png",
+        "unknown": "/packs/tao-multi/suites/627d6a655daf3edc/stark-normal.png"
+      }
+    }
+  },
+  "suite": {
+    "id": "starship",
+    "name": "星舰小队",
+    "version": "1.0.0",
+    "layout": {
+      "rail": 80,
+      "profile": "left",
+      "profileWidth": 232,
+      "workspace": "right",
+      "workspaceWidth": 224,
+      "scheme": "dark",
+      "font": "mono",
+      "radius": 4
+    },
+    "dialogue": {
+      "style": "columns",
+      "avatarSize": 80,
+      "gap": 16,
+      "fontSize": 15,
+      "userLabel": "我",
+      "placeholder": "给{角色}发消息…",
+      "rules": [
+        {
+          "emotion": "sad",
+          "words": [
+            "抱歉",
+            "遗憾",
+            "失败",
+            "错误"
+          ]
+        },
+        {
+          "emotion": "serious",
+          "words": [
+            "警告",
+            "注意",
+            "重要"
+          ]
+        },
+        {
+          "emotion": "worried",
+          "words": [
+            "困难",
+            "问题",
+            "担心"
+          ]
+        },
+        {
+          "emotion": "thinking",
+          "words": [
+            "思考",
+            "分析",
+            "考虑",
+            "处理中"
+          ]
+        },
+        {
+          "emotion": "determined",
+          "words": [
+            "确定",
+            "决定",
+            "一定",
+            "必须"
+          ]
+        },
+        {
+          "emotion": "smile",
+          "words": [
+            "很好",
+            "成功",
+            "完成"
+          ]
+        },
+        {
+          "emotion": "surprised",
+          "words": [
+            "！"
+          ]
+        }
+      ]
+    },
+    "states": {
+      "idle": "normal",
+      "working": "determined",
+      "thinking": "thinking",
+      "blocked": "worried",
+      "done": "smile",
+      "error": "sad",
+      "unknown": "normal"
+    },
+    "characters": {
+      "audrey": {
+        "name": "奥黛丽",
+        "color": "#ff6b6b",
+        "greeting": "这次要安排哪件事？",
+        "voice": "先说结论，再列待办和需要确认的事项。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/audrey-serious.png"
+        }
+      },
+      "nina": {
+        "name": "妮娜",
+        "color": "#3aa6b5",
+        "greeting": "想查一份资料，还是一起分析问题？",
+        "voice": "区分证据与推断，注明依据和不确定性。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/nina-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/nina-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/nina-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/nina-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/nina-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/nina-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/nina-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/nina-serious.png"
+        }
+      },
+      "relena": {
+        "name": "莉莉娜",
+        "color": "#c9a227",
+        "greeting": "想从哪份材料开始？",
+        "voice": "先比较选项，再给建议与取舍。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/relena-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/relena-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/relena-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/relena-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/relena-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/relena-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/relena-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/relena-serious.png"
+        }
+      },
+      "lacus": {
+        "name": "拉克丝",
+        "color": "#ff88dd",
+        "greeting": "想在桌面上完成什么操作？",
+        "voice": "用简短、清晰的步骤说明操作和看到的结果。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/lacus-serious.png"
+        }
+      },
+      "stark": {
+        "name": "斯塔克",
+        "color": "#e23636",
+        "greeting": "今天先解决哪个问题？",
+        "voice": "直奔问题，给出可操作的解决步骤。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/stark-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/stark-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/stark-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/stark-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/stark-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/stark-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/stark-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/stark-serious.png"
+        }
+      }
+    }
+  },
+  "status_text": {
+    "idle": "空闲",
+    "working": "运行中",
+    "done": "已完成",
+    "blocked": "等待处理",
+    "unknown": "未连接"
+  },
+  "quick": {
+    "/help": "帮助",
+    "/status": "状态"
+  }
+}

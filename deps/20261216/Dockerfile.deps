@@ -1,0 +1,71 @@
+# syntax=docker/dockerfile:1
+# tao 依赖底包镜像（DEPS 班，2026-12-16；J 定「测和装要统一」）：只装依赖，不含任何源码。
+# 开发镜像（Dockerfile）从本镜像出发再拷源码；产品镜像（Dockerfile.product、Dockerfile.product.tao）
+# 又以开发镜像为基底——所以开发实例（scripts/up.sh）、测试台、出包线三处用的都是这里这一套依赖。
+# 冻结：镜像叫 <product.json 的 image_deps>:<冻结号>（冻结号＝八位日期，写在 deps/BASE），清单在
+# deps/<冻结号>/，闸＝scripts/deps_gate.py（pip.txt、dpkg.txt 逐行比）。
+# 冻结之后本文件与 requirements.txt 的有效行一个都不许改（注释随便；闸按有效行比）。要升依赖
+# 另立班：改本文件或 requirements.txt → bash scripts/build_deps_image.sh <新冻结号> → 改 deps/BASE
+# → 过全量十八把。平时建开发镜像一律走 scripts/build_dev_image.sh（先过闸再 build），不在这里重编。
+# 下面各段的历史注释随指令从原 Dockerfile 原样搬来（v0.13 ～ v0.22）。
+FROM python:3.12-slim
+
+ARG http_proxy=""
+ARG https_proxy=""
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    TZ=Asia/Shanghai
+
+WORKDIR /app
+
+# v0.2：给 Claude Code 与技能补齐基础工具链（依旧严禁 systemd/dhcpcd）
+# v0.17：追加容器内桌面六件套（Xvnc 服务＋fluxbox 窗管＋xterm 终端＋中文字体＋xdotool／x11-utils 自动化，零新增权限）
+# v0.17 加字体与终端小包（工单「按需可再加小包」条款，原因实测）：
+#   xfonts-base——xterm 默认 core 位图字体 misc-fixed，缺它 xterm 直接退出；
+#   fonts-dejavu-core——fluxbox 菜单／标题栏 Xft 默认字体兜底；
+#   rxvt-unicode＋stterm——xterm 在 --cap-drop ALL 容器里 spawn 必调 initgroups()
+#   （需 CAP_SETGID，红线不许加 capability），实测起不来；桌面会话改用
+#   urxvt／st（都不做用户组切换），xstartup 按 urxvt→st→xterm 选。
+# v0.18：浏览器进桌面（README 三十节）——Chromium＋fcitx5 拼音＋会话 dbus＋彩色 emoji 字体；
+#   GTK 输入法模块按 Chromium 实际链接的 GTK 版本装（构建期拿不准，gtk3/gtk4 两个
+#   frontend 包都装，构建后 `ldd /usr/lib/chromium/chromium | grep -i gtk` 实测核对）。
+# v0.22.1：QQ／微信不再内置（ZT 2026-12-06 人令），要用时按 scripts/fetch_linux_clients.py 取官方包手动装。
+# v0.20：scrot——沙箱桌面截图（bin/studio-desk shot 与动作前「先看后动」截图用；
+#   不装文字识别：沙箱席位同款模型直接看图，README 三十二.3 实测）。
+# v0.22：poppler-utils——档案库全文提取（archive.py ingest 调 pdftotext，README 三十三）。
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       git curl ripgrep jq ca-certificates libstdc++6 bash procps \
+       tigervnc-standalone-server fluxbox xterm fonts-wqy-microhei xdotool x11-utils \
+       xfonts-base fonts-dejavu-core rxvt-unicode stterm \
+       chromium fcitx5 fcitx5-chinese-addons fcitx5-frontend-gtk3 fcitx5-frontend-gtk4 \
+       dbus fonts-noto-color-emoji \
+       scrot poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+# v0.13：sops 3.13.3 ＋ age 1.3.2 官方静态二进制（与宿主 /nix/store 版本一致），sha256 写死。
+# sops 来源 https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64
+#   sha256 经官方 sops-v3.13.3.checksums.txt 核对。
+# age  来源 https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz
+#   sha256 为下载实算（该 release 无 checksums.txt，改以 tar 包整体哈希锁定）。
+# 退路（构建期 GitHub release 不可达时）：从宿主 /nix/store 同版本 COPY 两个可执行文件进镜像，
+#   来源 /nix/store/9vlk37b1fgklzwl5bl9xb2dk8sn947ih-sops-3.13.3/bin/sops（sops 3.13.3）、
+#        /nix/store/b8mq9lqr30vlmx661xhp0cwvhyns29p6-age-1.3.2/bin/age（age 1.3.2），
+#   仅此两文件、不带任何宿主密钥，并把本注释中的来源与版本一并保留。
+RUN set -euo pipefail; \
+    curl -fsSL -o /usr/local/bin/sops \
+      https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64 \
+    && echo "e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b  /usr/local/bin/sops" | sha256sum -c - \
+    && chmod 0755 /usr/local/bin/sops \
+    && curl -fsSL -o /tmp/age.tgz \
+      https://github.com/FiloSottile/age/releases/download/v1.3.2/age-v1.3.2-linux-amd64.tar.gz \
+    && echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  /tmp/age.tgz" | sha256sum -c - \
+    && tar xzf /tmp/age.tgz -C /tmp age/age age/age-keygen \
+    && mv /tmp/age/age /usr/local/bin/age \
+    && mv /tmp/age/age-keygen /usr/local/bin/age-keygen \
+    && chmod 0755 /usr/local/bin/age /usr/local/bin/age-keygen \
+    && rm -rf /tmp/age /tmp/age.tgz
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt

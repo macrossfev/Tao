@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""席位命令行：vault refs | resolve | set | redact（走本机回环旁路，免 Cookie）。
+
+用法：
+  vault refs                    # 列代码表（名字／有无值／登记时间／备注；无真值）
+  vault resolve <名字>          # 取真值到 stdout（仅本进程；未解锁退出 23）
+  vault set <名字>              # 登记／覆盖条目（真值从 stdin 读，不走 argv）
+  vault redact <文件>           # 原地替换文件里的密钥原文为 {{vault:名字}} 代码
+
+退出码：0 成功；1 失败（stderr 一行人话）；2 用法错；23 保险箱未解锁。
+纪律：需要密钥一律 `vault resolve <名字>`，不翻文件、不猜路径；
+新凭据由主人在网页「🔑 密钥库」面板登记，席位不自行登记；
+写进 wiki／产物的凭据只能是 `{{vault:名字}}` 代码形态。
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+BASE = f"http://127.0.0.1:{os.environ.get('STUDIO_PORT', '8410')}"
+EXIT_LOCKED = 23
+
+
+def _api(method: str, path: str, body=None, timeout: int = 30):
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(f"{BASE}{path}", data=data, method=method,
+                                 headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def _fail(msg: str, code: int = 1) -> "NoReturn":  # type: ignore[name-defined]
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def cmd_refs(_argv: list[str]) -> int:
+    rec = _api("GET", "/api/vault/refs")
+    for item in rec.get("refs") or []:
+        mark = " [内置]" if item.get("builtin") else ""
+        if not item.get("has_value"):
+            mark += " [未登记]"
+        print(item.get("name", "") + mark)
+    return 0
+
+
+def cmd_resolve(argv: list[str]) -> int:
+    if len(argv) != 1 or not argv[0].strip():
+        print('用法错误：vault resolve <名字>', file=sys.stderr)
+        return 2
+    try:
+        rec = _api("POST", "/api/vault/resolve", {"name": argv[0].strip()})
+    except urllib.error.HTTPError as e:
+        if e.code == 423:
+            _fail("保险箱未解锁：请主人在网页解锁（解锁后重试）", EXIT_LOCKED)
+        try:
+            detail = json.loads(e.read().decode("utf-8")).get("detail", "")
+        except Exception:  # noqa: BLE001
+            detail = ""
+        _fail(f"失败（HTTP {e.code}）：{detail or e.reason}")
+    print(rec.get("value", ""))
+    return 0
+
+
+def cmd_set(argv: list[str]) -> int:
+    if len(argv) != 1 or not argv[0].strip():
+        print('用法错误：vault set <名字>（真值从 stdin 读，如 echo "值" | vault set 名字）',
+              file=sys.stderr)
+        return 2
+    value = sys.stdin.read().rstrip("\r\n")
+    if not value.strip():
+        _fail("失败：stdin 没有读到真值（用法：echo \"值\" | vault set 名字）")
+    if "\n" in value or "\r" in value:
+        _fail("失败：值不能包含换行；多行内容请先转成单行再登记")
+    rec = _api("POST", "/api/vault/refs", {"name": argv[0].strip(), "value": value})
+    print(f"已登记 {rec.get('name')}（{'内置' if rec.get('builtin') else '自定义'}条目）")
+    return 0
+
+
+def cmd_redact(argv: list[str]) -> int:
+    """原地替换文件里的密钥原文为 {{vault:名字}} 代码；回执打印命中清单."""
+    if len(argv) != 1 or not argv[0].strip():
+        print('用法错误：vault redact <文件>', file=sys.stderr)
+        return 2
+    path = argv[0].strip()
+    if not os.path.isabs(path):
+        path = os.path.abspath(path)
+    try:
+        rec = _api("POST", "/api/vault/redact-file", {"path": path})
+    except urllib.error.HTTPError as e:
+        try:
+            detail = json.loads(e.read().decode("utf-8")).get("detail", "")
+        except Exception:  # noqa: BLE001
+            detail = ""
+        _fail(f"失败（HTTP {e.code}）：{detail or e.reason}")
+    hits = rec.get("hits") or []
+    if not hits:
+        print(f"已检查 {rec.get('path', path)}：未发现密钥原文，无需替换")
+        return 0
+    for h in hits:
+        kind = h.get("kind", "")
+        rule = h.get("rule", "")
+        name = h.get("name", "")
+        line = h.get("line", "")
+        tail = f"[{rule}]" if rule else ""
+        print(f"  第 {line} 行：{kind} {tail} → {{{{vault:{name}}}}}")
+    print(f"已替换 {len(hits)} 处：{rec.get('path', path)}")
+    return 0
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    if not argv:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    cmd, rest = argv[0], argv[1:]
+    handlers = {"refs": cmd_refs, "resolve": cmd_resolve, "set": cmd_set,
+                "redact": cmd_redact}
+    if cmd not in handlers:
+        print(f"用法错误：未知子命令 {cmd}（可用：refs / resolve / set / redact）",
+              file=sys.stderr)
+        return 2
+    return handlers[cmd](rest)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except urllib.error.HTTPError as e:
+        if e.code == 423:
+            print("保险箱未解锁：请主人在网页解锁（解锁后重试）", file=sys.stderr)
+            sys.exit(EXIT_LOCKED)
+        try:
+            detail = json.loads(e.read().decode("utf-8")).get("detail", "")
+        except Exception:  # noqa: BLE001
+            detail = ""
+        print(f"失败（HTTP {e.code}）：{detail or e.reason}", file=sys.stderr)
+        sys.exit(1)
+    except urllib.error.URLError as e:
+        print(f"失败：控制面不可达（{e.reason}）", file=sys.stderr)
+        sys.exit(1)
+    except KeyboardInterrupt:
+        sys.exit(130)

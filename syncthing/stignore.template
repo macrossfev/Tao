@@ -1,0 +1,13 @@
+(?d).__pycache__
+(?d)__pycache__
+*.pyc
+(?d).claude
+(?d)**/Tao.md
+Tao.md
+(?d)**/CLAUDE.md
+CLAUDE.md
+(?d)**/claude.md
+claude.md
+.DS_Store
+~$*
+*.tmp

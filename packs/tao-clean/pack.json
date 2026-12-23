@@ -1,0 +1,107 @@
+{
+  "id": "tao-clean",
+  "name": "普通极简",
+  "description": "样子稿 v2「普通极简」真实皮肤包：干净克制、现代专业、层次分明、高对比度；冷灰蓝底、藏青主色。",
+  "theme": {
+    "--bg": "#F7F8FA",
+    "--panel": "#ECEFF3",
+    "--panel-2": "#FFFFFF",
+    "--border": "#D3D9E3",
+    "--text": "#1C2430",
+    "--muted": "#45516B",
+    "--accent": "#1A56C4",
+    "--accent-2": "#45516B",
+    "--danger": "#B3261E",
+    "--ok": "#1F6B3F",
+    "--user-bubble": "#1A56C4",
+    "--agent-bubble": "#FFFFFF",
+    "--radius": "8px",
+    "--font": "system-ui,-apple-system,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",\"Noto Sans CJK SC\",sans-serif"
+  },
+  "extra_css": "/packs/tao-clean/extra.css",
+  "greeting": "有事直说，我在。",
+  "status_text": {
+    "idle": "待命",
+    "working": "处理中",
+    "blocked": "等待确认",
+    "done": "完成",
+    "unknown": "未知"
+  },
+  "quick": {
+    "/demo": "演示多步任务",
+    "/status": "查看状态",
+    "/help": "查看指令"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "cap1",
+      "title": "队长席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/captain-normal.png",
+        "working": "/packs/ntd-default/assets/captain-thinking.png",
+        "blocked": "/packs/ntd-default/assets/captain-worried.png",
+        "done": "/packs/ntd-default/assets/captain-smile.png"
+      }
+    },
+    "footman": {
+      "display_name": "跑腿兵",
+      "title": "通用执行席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/footman.svg",
+        "working": "/packs/ntd-default/assets/footman.svg",
+        "blocked": "/packs/ntd-default/assets/footman.svg",
+        "done": "/packs/ntd-default/assets/footman.svg"
+      }
+    },
+    "solo1": {
+      "display_name": "solo1",
+      "title": "单人席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/solo.svg",
+        "working": "/packs/ntd-default/assets/solo.svg",
+        "blocked": "/packs/ntd-default/assets/solo.svg",
+        "done": "/packs/ntd-default/assets/solo.svg"
+      }
+    },
+    "Resident": {
+      "display_name": "常驻坞",
+      "title": "常驻服务合集",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/resident.svg",
+        "working": "/packs/ntd-default/assets/resident.svg",
+        "blocked": "/packs/ntd-default/assets/resident.svg",
+        "done": "/packs/ntd-default/assets/resident.svg"
+      }
+    },
+    "wiki": {
+      "display_name": "wiki",
+      "title": "常驻·知识库管理员",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/wiki.svg",
+        "working": "/packs/ntd-default/assets/wiki.svg",
+        "blocked": "/packs/ntd-default/assets/wiki.svg",
+        "done": "/packs/ntd-default/assets/wiki.svg"
+      }
+    },
+    "vnc": {
+      "display_name": "vnc",
+      "title": "常驻·桌面操作席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/vnc.svg",
+        "working": "/packs/ntd-default/assets/vnc.svg",
+        "blocked": "/packs/ntd-default/assets/vnc.svg",
+        "done": "/packs/ntd-default/assets/vnc.svg"
+      }
+    },
+    "mechanics": {
+      "display_name": "mechanics",
+      "title": "常驻·系统维护席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/solo.svg",
+        "working": "/packs/ntd-default/assets/solo.svg",
+        "blocked": "/packs/ntd-default/assets/solo.svg",
+        "done": "/packs/ntd-default/assets/solo.svg"
+      }
+    }
+  }
+}

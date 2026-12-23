@@ -1,0 +1,106 @@
+{
+  "id": "ntd-default",
+  "name": "NT-D 经典机甲",
+  "description": "NT-D 深空机甲风：Tokyo Night 配色，队长头像带四态表情，状态灯变化表情跟着变。",
+  "theme": {
+    "--bg": "#10121a",
+    "--panel": "#16171f",
+    "--panel-2": "#1f2335",
+    "--border": "#2f344d",
+    "--text": "#c0caf5",
+    "--muted": "#8F98BD",
+    "--accent": "#7aa2f7",
+    "--accent-2": "#bb9af7",
+    "--danger": "#f7768e",
+    "--ok": "#9ece6a",
+    "--user-bubble": "#24283b",
+    "--agent-bubble": "#1f2335",
+    "--radius": "10px",
+    "--font": "'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, sans-serif"
+  },
+  "greeting": "NT-D 沙箱座舱在线 · 全员待命",
+  "status_text": {
+    "idle": "待命",
+    "working": "处理中",
+    "blocked": "等待确认",
+    "done": "完成",
+    "unknown": "未知"
+  },
+  "quick": {
+    "/demo": "演示多步任务",
+    "/status": "查看技能",
+    "/help": "查看指令"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "cap1",
+      "title": "队长席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/captain-normal.png",
+        "working": "/packs/ntd-default/assets/captain-thinking.png",
+        "blocked": "/packs/ntd-default/assets/captain-worried.png",
+        "done": "/packs/ntd-default/assets/captain-smile.png"
+      }
+    },
+    "footman": {
+      "display_name": "跑腿兵",
+      "title": "通用执行席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/footman.svg",
+        "working": "/packs/ntd-default/assets/footman.svg",
+        "blocked": "/packs/ntd-default/assets/footman.svg",
+        "done": "/packs/ntd-default/assets/footman.svg"
+      }
+    },
+    "solo1": {
+      "display_name": "solo1",
+      "title": "单人席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/solo.svg",
+        "working": "/packs/ntd-default/assets/solo.svg",
+        "blocked": "/packs/ntd-default/assets/solo.svg",
+        "done": "/packs/ntd-default/assets/solo.svg"
+      }
+    },
+    "Resident": {
+      "display_name": "常驻坞",
+      "title": "常驻服务合集",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/resident.svg",
+        "working": "/packs/ntd-default/assets/resident.svg",
+        "blocked": "/packs/ntd-default/assets/resident.svg",
+        "done": "/packs/ntd-default/assets/resident.svg"
+      }
+    },
+    "wiki": {
+      "display_name": "wiki",
+      "title": "常驻·知识库管理员",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/wiki.svg",
+        "working": "/packs/ntd-default/assets/wiki.svg",
+        "blocked": "/packs/ntd-default/assets/wiki.svg",
+        "done": "/packs/ntd-default/assets/wiki.svg"
+      }
+    },
+    "vnc": {
+      "display_name": "vnc",
+      "title": "常驻·桌面操作席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/vnc.svg",
+        "working": "/packs/ntd-default/assets/vnc.svg",
+        "blocked": "/packs/ntd-default/assets/vnc.svg",
+        "done": "/packs/ntd-default/assets/vnc.svg"
+      }
+    },
+    "mechanics": {
+      "display_name": "mechanics",
+      "title": "常驻·系统维护席",
+      "avatars": {
+        "idle": "/packs/ntd-default/assets/solo.svg",
+        "working": "/packs/ntd-default/assets/solo.svg",
+        "blocked": "/packs/ntd-default/assets/solo.svg",
+        "done": "/packs/ntd-default/assets/solo.svg"
+      }
+    }
+  }
+}

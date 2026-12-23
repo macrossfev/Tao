@@ -1,0 +1,24 @@
+# tao 产品镜像（自包含）——构建上下文＝.product/context，
+# 由 scripts/build_product.sh 调 scripts/product_assets.py stage 生成；
+# 不要直接拿仓库目录 build（白名单与 build-info 只在暂存上下文里成立）。
+# BASE 由构建脚本传（--build-arg BASE=<image_dev>:<版本>，scripts/build_product.sh）；不再写死默认值
+ARG BASE
+FROM ${BASE}
+
+# 9 项打包资产——目标路径＝开发模式的 9 项挂载点（README 二十八 2 小节资产表）。
+# 产品模式不挂载，用镜像自带；开发模式仍由 up.sh 挂载盖住这些路径。
+COPY --chmod=0755 engine/ucc-glm53flash /usr/local/bin/claude
+COPY --chmod=0755 engine/tao-agent /usr/local/bin/tao-agent
+COPY --chmod=0755 herdr/herdr.real /usr/local/bin/herdr
+COPY ucc-ro/skills /opt/ucc-ro/skills
+COPY ucc-ro/agents /opt/ucc-ro/agents
+COPY ucc-ro/cc-continuity /root/.local/share/ucc/shared/cc-continuity
+COPY personality/ /root/share/config/personality
+COPY ntd-avatars/ /app/static/ntd-avatars
+COPY installers/ /app/static/installers
+
+# 构建信息（版本／时刻／基底镜像／提交／9 项资产清单）
+COPY build-info.json /app/BUILD_INFO.json
+COPY VERSION /app/VERSION
+# 产品指纹（RENAME-3c：/api/health 的 product 字段与 wsl_start.sh 探针读它）
+COPY product.json /app/product.json

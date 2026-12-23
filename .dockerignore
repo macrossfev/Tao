@@ -1,0 +1,12 @@
+# 构建上下文不带走工作区的字节码缓存（过期的 .pyc 里会留着旧名字；运行时按需现编）
+**/__pycache__
+**/*.pyc
+
+# Retired themes stay in source history, not in new images.
+packs/electric-mascot
+packs/ntd-default
+packs/sanguo
+packs/shanhaijing
+packs/tao-clean
+packs/tao-fengshen
+packs/tao-moe

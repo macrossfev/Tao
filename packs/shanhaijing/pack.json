@@ -1,0 +1,107 @@
+{
+  "id": "shanhaijing",
+  "name": "山海万象",
+  "description": "山海经神怪包：山海神怪各领一席，接管整站配色、称呼与状态文案。",
+  "theme": {
+    "--bg": "#0D1517",
+    "--panel": "#131F21",
+    "--panel-2": "#1A2A2C",
+    "--border": "#2A3D3F",
+    "--text": "#E4ECE7",
+    "--muted": "#93A8A3",
+    "--accent": "#4CC3B0",
+    "--accent-2": "#D9B45A",
+    "--danger": "#E0736A",
+    "--ok": "#6FCF97",
+    "--user-bubble": "#17332F",
+    "--agent-bubble": "#131F21",
+    "--radius": "10px",
+    "--font": "\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif"
+  },
+  "extra_css": "/packs/shanhaijing/extra.css",
+  "greeting": "山海异境开启，诸神各就各位——说吧，要办什么。",
+  "status_text": {
+    "idle": "灵台静候",
+    "working": "兴云布雨",
+    "blocked": "天机受阻",
+    "done": "事了归巢",
+    "unknown": "雾里看山"
+  },
+  "quick": {
+    "/demo": "试炼一场",
+    "/status": "查看灵签",
+    "/help": "如何使唤"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "九尾狐",
+      "title": "队长席",
+      "avatars": {
+        "idle": "/packs/shanhaijing/assets/captain.png",
+        "working": "/packs/shanhaijing/assets/captain.png",
+        "blocked": "/packs/shanhaijing/assets/captain.png",
+        "done": "/packs/shanhaijing/assets/captain.png"
+      }
+    },
+    "footman": {
+      "display_name": "精卫",
+      "title": "小鸟·一线执行席",
+      "avatars": {
+        "idle": "/packs/shanhaijing/assets/footman.png",
+        "working": "/packs/shanhaijing/assets/footman.png",
+        "blocked": "/packs/shanhaijing/assets/footman.png",
+        "done": "/packs/shanhaijing/assets/footman.png"
+      }
+    },
+    "solo1": {
+      "display_name": "巧垂",
+      "title": "单人席",
+      "avatars": {
+        "idle": "/packs/shanhaijing/assets/solo.png",
+        "working": "/packs/shanhaijing/assets/solo.png",
+        "blocked": "/packs/shanhaijing/assets/solo.png",
+        "done": "/packs/shanhaijing/assets/solo.png"
+      }
+    },
+    "Resident": {
+      "display_name": "西王母",
+      "title": "常驻·众山合集席",
+      "avatars": {
+        "idle": "/packs/shanhaijing/assets/resident.png",
+        "working": "/packs/shanhaijing/assets/resident.png",
+        "blocked": "/packs/shanhaijing/assets/resident.png",
+        "done": "/packs/shanhaijing/assets/resident.png"
+      }
+    },
+    "wiki": {
+      "display_name": "白泽",
+      "title": "神兽·知识分拣席",
+      "avatars": {
+        "idle": "/packs/shanhaijing/assets/wiki.png",
+        "working": "/packs/shanhaijing/assets/wiki.png",
+        "blocked": "/packs/shanhaijing/assets/wiki.png",
+        "done": "/packs/shanhaijing/assets/wiki.png"
+      }
+    },
+    "vnc": {
+      "display_name": "刑天",
+      "title": "无首·桌面操作席",
+      "avatars": {
+        "idle": "/packs/shanhaijing/assets/vnc.png",
+        "working": "/packs/shanhaijing/assets/vnc.png",
+        "blocked": "/packs/shanhaijing/assets/vnc.png",
+        "done": "/packs/shanhaijing/assets/vnc.png"
+      }
+    },
+    "mechanics": {
+      "display_name": "mechanics",
+      "title": "常驻·系统维护席",
+      "avatars": {
+        "idle": "/packs/shanhaijing/assets/solo.png",
+        "working": "/packs/shanhaijing/assets/solo.png",
+        "blocked": "/packs/shanhaijing/assets/solo.png",
+        "done": "/packs/shanhaijing/assets/solo.png"
+      }
+    }
+  }
+}

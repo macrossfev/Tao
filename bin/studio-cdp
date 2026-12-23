@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""studio-cdp — 沙箱桌面 Chromium 的 CDP 只读取值工具（v0.18，README 三十 2 小节）.
+
+子命令：
+  list                     列出各标签的 URL 与标题（/json/list，type=page）
+  eval <表达式> [--target <URL 子串>]
+                           在第一个 URL 匹配 <URL 子串> 的标签上
+                           Runtime.evaluate（returnByValue），打印结果值；
+                           不给 --target 就用第一个标签
+
+端口取环境变量 STUDIO_BROWSER_CDP_PORT（默认 9333，与 studio-browser 同源）。
+协议：HTTP 用 urllib 取 /json/version、/json/list；页面通道用 websockets。
+依赖：python3＋websockets（requirements.txt 已带）。
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+
+CDP_PORT_DEFAULT = "9333"
+
+# 回环上的 DevTools HTTP／WS 不走任何代理（同 studio-browser 的说明）。
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
+
+
+def http_base() -> str:
+    port = os.environ.get("STUDIO_BROWSER_CDP_PORT", CDP_PORT_DEFAULT)
+    return f"http://127.0.0.1:{port}"
+
+
+def fetch_json(path: str) -> object:
+    with urllib.request.urlopen(http_base() + path, timeout=5) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def pick_target(pages: list, target: str | None) -> dict | None:
+    if not target:
+        return pages[0] if pages else None
+    for t in pages:
+        if target in t.get("url", ""):
+            return t
+    return None
+
+
+async def cdp_eval(ws_url: str, expression: str) -> dict:
+    import websockets
+
+    async with websockets.connect(ws_url, max_size=50 * 1024 * 1024) as ws:
+        await ws.send(json.dumps({
+            "id": 1,
+            "method": "Runtime.evaluate",
+            "params": {"expression": expression, "returnByValue": True,
+                       "awaitPromise": True},
+        }))
+        while True:
+            msg = json.loads(await ws.recv())
+            if msg.get("id") == 1:
+                return msg
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    tabs = fetch_json("/json/list")
+    pages = [t for t in tabs if t.get("type") == "page"]
+    if not pages:
+        print("(没有 type=page 的标签)", file=sys.stderr)
+        return 1
+    for t in pages:
+        url = t.get("url", "")
+        title = t.get("title", "")
+        print(f"{url}\t{title}")
+    return 0
+
+
+def cmd_eval(args: argparse.Namespace) -> int:
+    tabs = fetch_json("/json/list")
+    pages = [t for t in tabs if t.get("type") == "page"]
+    chosen = pick_target(pages, args.target)
+    if chosen is None:
+        what = f"URL 含 {args.target!r} 的标签" if args.target else "任何标签"
+        print(f"[studio-cdp] 找不到{what}（共 {len(pages)} 个标签）", file=sys.stderr)
+        return 1
+    ws_url = chosen.get("webSocketDebuggerUrl")
+    if not ws_url:
+        print(f"[studio-cdp] 标签 {chosen.get('url', '')!r} 没有 webSocketDebuggerUrl"
+              "（可能已被其他调试器占用）", file=sys.stderr)
+        return 1
+    msg = asyncio.run(cdp_eval(ws_url, args.expression))
+    res = msg.get("result", {})
+    if "exceptionDetails" in res:
+        print(f"[studio-cdp] 表达式抛异常: "
+              f"{json.dumps(res['exceptionDetails'], ensure_ascii=False)[:400]}",
+              file=sys.stderr)
+        return 1
+    value = res.get("result", {}).get("value")
+    if isinstance(value, str):
+        print(value)
+    else:
+        print(json.dumps(value, ensure_ascii=False))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="studio-cdp", description="沙箱桌面 Chromium CDP 只读取值工具")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_list = sub.add_parser("list", help="列出各标签的 URL 与标题")
+    p_list.set_defaults(func=cmd_list)
+
+    p_eval = sub.add_parser("eval", help="在匹配的标签上 Runtime.evaluate")
+    p_eval.add_argument("expression", help="JavaScript 表达式")
+    p_eval.add_argument("--target", default=None, metavar="URL子串",
+                        help="只匹配 URL 含该子串的标签（默认第一个标签）")
+    p_eval.set_defaults(func=cmd_eval)
+
+    args = parser.parse_args(argv if argv is not None else sys.argv[1:])
+    try:
+        return args.func(args)
+    except urllib.error.URLError as exc:
+        print(f"[studio-cdp] CDP 不可达 ({http_base()}): {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

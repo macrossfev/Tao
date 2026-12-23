@@ -1,0 +1,106 @@
+{
+  "id": "electric-mascot",
+  "name": "元气电系萌宠",
+  "description": "暖黄明亮元气风：原创萌宠接管整站视觉，切包即换配色、圆角与全部角色形象。",
+  "theme": {
+    "--bg": "#fff8e7",
+    "--panel": "#fff3d6",
+    "--panel-2": "#fff9ea",
+    "--border": "#f0d9a0",
+    "--text": "#4a3b20",
+    "--muted": "#7A6438",
+    "--accent": "#ffb020",
+    "--accent-2": "#ff8a3d",
+    "--danger": "#e5533d",
+    "--ok": "#7bb661",
+    "--user-bubble": "#ffe9b8",
+    "--agent-bubble": "#fff7e0",
+    "--radius": "18px",
+    "--font": "'PingFang SC', 'Noto Sans SC', system-ui, -apple-system, sans-serif"
+  },
+  "greeting": "⚡ 萌宠充电站开工啦 · 电力满格！",
+  "status_text": {
+    "idle": "打盹中",
+    "working": "发电中",
+    "blocked": "饿了要确认",
+    "done": "充满啦",
+    "unknown": "发呆中"
+  },
+  "quick": {
+    "/demo": "放电表演",
+    "/status": "体检报告",
+    "/help": "玩什么"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "电电犬",
+      "title": "队长席",
+      "avatars": {
+        "idle": "/packs/electric-mascot/assets/captain.svg",
+        "working": "/packs/electric-mascot/assets/captain.svg",
+        "blocked": "/packs/electric-mascot/assets/captain.svg",
+        "done": "/packs/electric-mascot/assets/captain.svg"
+      }
+    },
+    "footman": {
+      "display_name": "跑腿兵",
+      "title": "通用执行席",
+      "avatars": {
+        "idle": "/packs/electric-mascot/assets/footman.svg",
+        "working": "/packs/electric-mascot/assets/footman.svg",
+        "blocked": "/packs/electric-mascot/assets/footman.svg",
+        "done": "/packs/electric-mascot/assets/footman.svg"
+      }
+    },
+    "solo1": {
+      "display_name": "solo1",
+      "title": "单人席",
+      "avatars": {
+        "idle": "/packs/electric-mascot/assets/solo.svg",
+        "working": "/packs/electric-mascot/assets/solo.svg",
+        "blocked": "/packs/electric-mascot/assets/solo.svg",
+        "done": "/packs/electric-mascot/assets/solo.svg"
+      }
+    },
+    "Resident": {
+      "display_name": "常驻坞",
+      "title": "常驻服务合集",
+      "avatars": {
+        "idle": "/packs/electric-mascot/assets/resident.svg",
+        "working": "/packs/electric-mascot/assets/resident.svg",
+        "blocked": "/packs/electric-mascot/assets/resident.svg",
+        "done": "/packs/electric-mascot/assets/resident.svg"
+      }
+    },
+    "wiki": {
+      "display_name": "wiki",
+      "title": "常驻·知识库管理员",
+      "avatars": {
+        "idle": "/packs/electric-mascot/assets/wiki.svg",
+        "working": "/packs/electric-mascot/assets/wiki.svg",
+        "blocked": "/packs/electric-mascot/assets/wiki.svg",
+        "done": "/packs/electric-mascot/assets/wiki.svg"
+      }
+    },
+    "vnc": {
+      "display_name": "vnc",
+      "title": "常驻·桌面操作席",
+      "avatars": {
+        "idle": "/packs/electric-mascot/assets/vnc.svg",
+        "working": "/packs/electric-mascot/assets/vnc.svg",
+        "blocked": "/packs/electric-mascot/assets/vnc.svg",
+        "done": "/packs/electric-mascot/assets/vnc.svg"
+      }
+    },
+    "mechanics": {
+      "display_name": "mechanics",
+      "title": "常驻·系统维护席",
+      "avatars": {
+        "idle": "/packs/electric-mascot/assets/solo.svg",
+        "working": "/packs/electric-mascot/assets/solo.svg",
+        "blocked": "/packs/electric-mascot/assets/solo.svg",
+        "done": "/packs/electric-mascot/assets/solo.svg"
+      }
+    }
+  }
+}

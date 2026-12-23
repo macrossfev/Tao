@@ -1,0 +1,318 @@
+/* 随包增强样式 · tao-fengshen 封神演义（样子稿 v2 三主题落产品，UI-PACK-1 班）
+ *
+ * 主题：封神演义——宣纸玄金东方仙侠。宣纸暖底、墨色字，朱砂做主色、鎏金做辅色；
+ * 正文字体走衬线（theme --font 已带），圆角比极简略小，点缀一点金色发丝线与极淡底纹。
+ *
+ * 三条规矩（同 sanguo/extra.css）：
+ *   1) 只改观感：不改结构、不藏控件、不动布局骨架；
+ *   2) 能用变量就用变量；不用 display／position／grid-template-columns（结构归产品管）；
+ *   3) 字号不小于 12px。
+ * 对话框与消息流不加任何限宽（第 52 班口径：随主界面同宽）。
+ */
+
+/* ---------- 界面令牌 ---------- */
+body,
+body[data-ui-light] {
+  --ui-line: #8A744A;          /* UI-BASE-1：玄金加深（原 #9A835A 对 panel 只有 2.81:1），现对三表 >=3.46:1 */
+  --ui-soft: #F3DCCB;          /* 选中淡染＝朱砂淡染 */
+  --ui-ink: #A63B2A;           /* 主色（文字用），对底 5.54:1 */
+  --ui-on-accent: #FFF6E8;     /* 压在主色上的字＝宣纸白，5.97:1 */
+  --ui-raised: var(--panel-2); /* 凸面：卡片、输入面板、设置抽屉 */
+  --ui-sunken: var(--panel);   /* 凹面：侧栏、输入框外沿 */
+  --ui-ok: var(--ok);
+  --ui-err: var(--danger);
+  --ui-focus: rgba(166, 59, 42, .2);
+  --t-line: var(--ui-line);        /* UI-BASE-1：控件边界引用底座 */
+  --radius: var(--t-radius-md);   /* 圆角统一引用底座 */
+}
+
+/* ---------- 顶栏：与页面同底，下沿 1px 玄金发丝线 ---------- */
+header {
+  background-color: var(--bg);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(122, 94, 20, .25);
+  min-height: 48px;
+}
+
+/* ---------- 左栏：凹面，右沿发丝线 ---------- */
+#pane-list {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+
+/* 「＋ 新对话」等第一行按钮：1px 描边、凸面底 */
+#ui-conv-new {
+  min-height: 44px;
+  padding: var(--t-space-2) var(--t-space-3);
+  background: var(--panel-2);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--t-radius-sm);
+  color: var(--text);
+  font-size: var(--t-fs-14);
+  font-weight: 500;
+}
+#ui-conv-new:hover { border-color: var(--accent); }
+
+/* 对话行：悬停＝凸面；选中＝淡染底＋左缘 3px 主色条 */
+.ui-conv-main { border-radius: var(--t-radius-sm); }
+.ui-conv-main:hover { background: var(--panel-2); }
+.ui-conv[aria-current="true"] .ui-conv-main {
+  background: var(--ui-soft);
+  border-color: transparent;
+  border-left: 3px solid var(--accent);
+}
+
+/* ---------- 对话区：消息流不限宽（随主界面同宽；本包不加任何 760px 限宽） ---------- */
+#chat-stream {
+  padding: var(--t-space-5) var(--t-space-6);
+}
+
+/* 正文 16px／行高 1.6（衬线由 theme --font 带入） */
+.bubble {
+  font-size: var(--t-fs-16);
+  line-height: 1.6;
+}
+
+/* 对方消息：宣纸凸面底＋宣纸描边，左缘 2px 鎏金细条 */
+.bubble.agent {
+  background: var(--agent-bubble);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent-2);
+  border-radius: var(--t-radius-md);
+}
+
+/* 我方气泡：实心朱砂、宣纸白字；圆角 10px、无边框 */
+.bubble.user {
+  background: var(--user-bubble);
+  color: var(--ui-on-accent);
+  border: none;
+  border-radius: var(--t-radius-md);
+  padding: var(--t-space-2) var(--t-space-4);
+}
+.bubble-row.user { max-width: 70%; }
+
+/* ---------- 输入区：与页面同底、无上边框；随消息流同宽 ---------- */
+#composer {
+  border-top: none;
+  background: var(--bg);
+  padding: var(--t-space-3) var(--t-space-6);
+}
+
+/* 快捷词：小胶囊，13px，凹面底＋1px 发丝边 */
+.quick button {
+  min-height: 44px;
+  padding: 0 var(--t-space-3);
+  background: var(--panel);
+  border: 1px solid var(--t-line);
+  border-radius: var(--t-radius-full);
+  color: var(--text);
+  font-size: var(--t-fs-14);
+}
+
+/* 输入文字 16px；聚焦描边变主色并加 3px 主色淡环 */
+#prompt-input {
+  font-size: var(--t-fs-16);
+  padding: var(--t-space-2) var(--t-space-3);
+  background: var(--panel-2);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--t-radius-md);
+}
+/* 产品的 body[data-mode="simple"] #prompt-input 权重更高，抬到 body[data-mode] 一级盖住。 */
+body[data-mode] #prompt-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ui-focus);
+}
+body[data-mode="simple"] #prompt-input:focus {
+  border-color: var(--accent);
+}
+#prompt-input:focus-visible { outline: none; }
+
+/* 发送钮：胶囊、44px 高触达底线、朱砂底宣纸白字 */
+#send-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--t-space-5);
+  border: 0;
+  border-radius: var(--t-radius-full);
+  background: var(--accent);
+  color: var(--ui-on-accent);
+  font-size: var(--t-fs-14);
+  font-weight: 700;
+}
+#send-btn:hover { filter: none; }
+
+/* 回形针：44×44、无底色 */
+#ui-attach-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+}
+
+/* ---------- 设置面板：宣纸凸面底、圆角 14px、只有浮层有阴影 ---------- */
+.ui-sheet {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: var(--t-radius-lg);
+  box-shadow: 0 16px 48px rgba(84, 60, 20, .16);
+}
+
+/* 类目栏：凹面；选中＝凸面底＋左缘 3px 主色条 */
+.ui-snav { background: var(--panel); }
+.ui-snav button[aria-selected="true"] {
+  background: var(--panel-2);
+  border-color: transparent;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- 卡片：1px 描边、圆角 10px、凸面底；选中＝主色描边＋淡染底 ---------- */
+.ui-card,
+.ui-tcard {
+  border: 1px solid var(--ui-line);
+  border-radius: var(--t-radius-md);
+  background: var(--panel-2);
+}
+.ui-card[aria-checked="true"],
+.ui-tcard[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--ui-soft);
+  box-shadow: none;
+}
+
+/* ---------- 开关与通用按钮 ---------- */
+.ui-switch {
+  background: var(--ui-sunken);
+  border-color: var(--ui-line);
+}
+.ui-switch::after { background: var(--ui-ink); }
+.ui-switch[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ui-switch[aria-checked="true"]::after { background: var(--ui-on-accent); }
+
+.ui-btn { border-radius: var(--t-radius-sm); }
+.ui-btn.pri {
+  background: var(--accent);
+  color: var(--ui-on-accent);
+}
+.ui-btn.sec {
+  background: none;
+  border-color: var(--ui-line);
+}
+.ui-btn.ghost { color: var(--ui-ink); }
+
+/* ---------- 初始化向导：卡片凸面底、圆角 14px；步骤点 24px 正圆 ---------- */
+.ui-wz { width: min(720px, 100%); }
+.ui-wz-card {
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: var(--t-radius-lg);
+}
+.ui-wz-n {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--t-radius-full);
+  border: 1px solid var(--ui-line);
+  background: var(--ui-sunken);
+  color: var(--muted);
+  font-size: var(--t-fs-12);
+}
+.ui-wz-steps li[aria-current="step"] .ui-wz-n {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ui-on-accent);
+}
+.ui-wz-steps li.done .ui-wz-n { color: var(--ui-ok); }
+
+/* ---------- 头像：正圆＋1px 宣纸边；焦点环 2px 主色 ---------- */
+.avatar {
+  border: 1px solid var(--border);
+  border-radius: var(--t-radius-full);
+}
+.avatar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ui-face[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* ---------- 底纹：极淡的朱砂／鎏金晕染（不透明度 ≤4%，纯 CSS 渐变，不用周期线防摩尔纹） ---------- */
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(140% 100% at 0% 0%, rgba(166, 59, 42, .03) 0%, transparent 60%),
+    radial-gradient(140% 100% at 100% 100%, rgba(122, 94, 20, .035) 0%, transparent 60%);
+}
+
+/* ---------- 左栏树（新元素；宽屏与窄屏分开放，不压产品窄屏现值） ---------- */
+#ui-conv-hist, #new-ws-btn {
+  border-radius: var(--t-radius-sm);
+  font-weight: 500;
+}
+
+/* ---------- 宽屏（>760px） ---------- */
+@media (min-width: 761px) {
+  .team-card {
+    border: 1px solid var(--ui-line);
+    border-radius: var(--t-radius-md);
+    background: var(--panel-2);
+  }
+  .team-card:hover { border-color: var(--accent); }
+  .team-card.active { border-color: var(--accent); background: var(--ui-soft); box-shadow: none; }
+
+  .ui-tree-tw {
+    border: 1px solid var(--t-line);
+    border-radius: var(--t-radius-sm);
+    background: transparent;
+  }
+  .ui-tree-tw:hover { background: var(--ui-raised); }
+  .ui-tree-tw.on { color: var(--ui-ink); }
+
+  .ui-tree-seat > .ui-partner, .ui-tree-seat > .ui-seat { border-radius: var(--t-radius-sm); }
+  .ui-tree-seat > .ui-partner:hover, .ui-tree-seat > .ui-seat:hover { background: var(--ui-raised); }
+  .ui-tree-seat > .ui-partner[aria-current="true"], .ui-tree-seat > .ui-seat[aria-current="true"] {
+    background: var(--ui-soft);
+    border-color: transparent;
+    border-left: 3px solid var(--accent);
+  }
+  .ui-tree-seat > .ui-partner .avatar, .ui-tree-seat > .ui-seat .avatar { width: 36px; height: 36px; }
+  .ui-tree-seat .ui-pl b { font-size: var(--t-fs-14); }
+
+  .ui-tree-ht { font-size: var(--t-fs-14); font-weight: 500; }
+  .tree-sec { color: var(--accent-2); }
+
+  #ui-conv-archived {
+    padding: var(--t-space-2) var(--t-space-3);
+    background: none;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--t-radius-sm);
+    font-size: var(--t-fs-14);
+    font-weight: 500;
+  }
+}
+
+/* ---------- 窄屏（≤760px）：留产品现值的紧凑排版 ---------- */
+@media (max-width: 760px) {
+  #chat-stream { padding: var(--t-space-3); }
+  #composer { padding: var(--t-space-3) var(--t-space-3); }
+  .bubble-row.user { max-width: 85%; }
+  .ui-sheet { border: 0; border-radius: 0; }
+  #pane-list { border-right: 0; }
+
+  .team-card { border: 1px solid var(--ui-line); background: var(--panel-2); }
+  .team-card.active { border-color: var(--accent); background: var(--ui-soft); box-shadow: none; }
+  .ui-tree-seat > .ui-partner, .ui-tree-seat > .ui-seat {
+    border: 1px solid var(--ui-line);
+    background: var(--ui-raised);
+  }
+  .ui-tree-seat > .ui-partner[aria-current="true"], .ui-tree-seat > .ui-seat[aria-current="true"] {
+    border: 2px solid var(--accent);
+    background: var(--ui-soft);
+  }
+}

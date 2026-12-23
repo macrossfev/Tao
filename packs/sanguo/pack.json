@@ -1,0 +1,107 @@
+{
+  "id": "sanguo",
+  "name": "三国群英",
+  "description": "三国人物包：三国人物接管整站视觉，称谓、头像与状态文案随包切换。",
+  "theme": {
+    "--bg": "#F6F3EC",
+    "--panel": "#EFEBE2",
+    "--panel-2": "#FCFBF7",
+    "--border": "#DCD6C8",
+    "--text": "#26231E",
+    "--muted": "#6B655A",
+    "--accent": "#A8321F",
+    "--accent-2": "#2F4A6B",
+    "--danger": "#B3261E",
+    "--ok": "#276B43",
+    "--user-bubble": "#F3E2DA",
+    "--agent-bubble": "#FCFBF7",
+    "--radius": "8px",
+    "--font": "\"Microsoft YaHei UI\",\"Microsoft YaHei\",\"PingFang SC\",\"Noto Sans SC\",system-ui,sans-serif"
+  },
+  "extra_css": "/packs/sanguo/extra.css",
+  "greeting": "桃园结义，众将就位——有事尽管吩咐。",
+  "status_text": {
+    "idle": "帐中待命",
+    "working": "排兵布阵",
+    "blocked": "禀报受阻",
+    "done": "收令归来",
+    "unknown": "雾中探路"
+  },
+  "quick": {
+    "/demo": "点兵点将",
+    "/status": "查看军情",
+    "/help": "如何调兵"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "孙尚香",
+      "title": "队长席",
+      "avatars": {
+        "idle": "/packs/sanguo/assets/captain.png",
+        "working": "/packs/sanguo/assets/captain.png",
+        "blocked": "/packs/sanguo/assets/captain.png",
+        "done": "/packs/sanguo/assets/captain.png"
+      }
+    },
+    "footman": {
+      "display_name": "赵云",
+      "title": "一线执行与跑腿席",
+      "avatars": {
+        "idle": "/packs/sanguo/assets/footman.png",
+        "working": "/packs/sanguo/assets/footman.png",
+        "blocked": "/packs/sanguo/assets/footman.png",
+        "done": "/packs/sanguo/assets/footman.png"
+      }
+    },
+    "solo1": {
+      "display_name": "华佗",
+      "title": "单人席",
+      "avatars": {
+        "idle": "/packs/sanguo/assets/solo.png",
+        "working": "/packs/sanguo/assets/solo.png",
+        "blocked": "/packs/sanguo/assets/solo.png",
+        "done": "/packs/sanguo/assets/solo.png"
+      }
+    },
+    "Resident": {
+      "display_name": "孙权",
+      "title": "常驻服务合集席",
+      "avatars": {
+        "idle": "/packs/sanguo/assets/resident.png",
+        "working": "/packs/sanguo/assets/resident.png",
+        "blocked": "/packs/sanguo/assets/resident.png",
+        "done": "/packs/sanguo/assets/resident.png"
+      }
+    },
+    "wiki": {
+      "display_name": "诸葛亮",
+      "title": "知识库整理与分拣席",
+      "avatars": {
+        "idle": "/packs/sanguo/assets/wiki.png",
+        "working": "/packs/sanguo/assets/wiki.png",
+        "blocked": "/packs/sanguo/assets/wiki.png",
+        "done": "/packs/sanguo/assets/wiki.png"
+      }
+    },
+    "vnc": {
+      "display_name": "关羽",
+      "title": "桌面操作与截图席",
+      "avatars": {
+        "idle": "/packs/sanguo/assets/vnc.png",
+        "working": "/packs/sanguo/assets/vnc.png",
+        "blocked": "/packs/sanguo/assets/vnc.png",
+        "done": "/packs/sanguo/assets/vnc.png"
+      }
+    },
+    "mechanics": {
+      "display_name": "mechanics",
+      "title": "常驻·系统维护席",
+      "avatars": {
+        "idle": "/packs/sanguo/assets/solo.png",
+        "working": "/packs/sanguo/assets/solo.png",
+        "blocked": "/packs/sanguo/assets/solo.png",
+        "done": "/packs/sanguo/assets/solo.png"
+      }
+    }
+  }
+}

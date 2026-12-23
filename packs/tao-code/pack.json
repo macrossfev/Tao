@@ -1,0 +1,70 @@
+{
+  "id": "tao-code",
+  "name": "编程台",
+  "description": "以终端为主，在席位间切换和分屏。",
+  "theme": {
+    "--bg": "#191d23",
+    "--panel": "#14181e",
+    "--panel-2": "#222831",
+    "--border": "#353e4a",
+    "--text": "#e2e7ef",
+    "--muted": "#a7b2c1",
+    "--accent": "#94bfff",
+    "--accent-2": "#a7b2c1",
+    "--danger": "#ff9991",
+    "--ok": "#81d9ad",
+    "--user-bubble": "#293d59",
+    "--agent-bubble": "#191d23",
+    "--radius": "4px",
+    "--font": "system-ui,-apple-system,\"Segoe UI\",\"PingFang SC\",\"Microsoft YaHei\",\"Noto Sans CJK SC\",sans-serif"
+  },
+  "greeting": "编程台",
+  "status_text": {
+    "idle": "空闲",
+    "working": "运行中",
+    "done": "已完成",
+    "blocked": "等待处理",
+    "unknown": "未连接"
+  },
+  "quick": {
+    "/help": "帮助",
+    "/status": "状态"
+  },
+  "roles": {
+    "cap1": {
+      "display_name": "队长",
+      "title": "队长席",
+      "avatars": {}
+    },
+    "footman": {
+      "display_name": "执行席",
+      "title": "通用执行席",
+      "avatars": {}
+    },
+    "solo1": {
+      "display_name": "独立助手",
+      "title": "单人席",
+      "avatars": {}
+    },
+    "Resident": {
+      "display_name": "常驻服务",
+      "title": "常驻服务合集",
+      "avatars": {}
+    },
+    "wiki": {
+      "display_name": "知识库",
+      "title": "常驻·知识库管理员",
+      "avatars": {}
+    },
+    "vnc": {
+      "display_name": "桌面",
+      "title": "常驻·桌面操作席",
+      "avatars": {}
+    },
+    "mechanics": {
+      "display_name": "维护",
+      "title": "常驻·系统维护席",
+      "avatars": {}
+    }
+  }
+}

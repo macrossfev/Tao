@@ -1,0 +1,523 @@
+#!/usr/bin/env python3
+"""studio-desk — 沙箱桌面拟人操作器（v0.20，README 三十二.3 定稿）.
+
+只走桌面：所有操作＝鼠标移动、点击、滚轮、按键（XTEST，经 xdotool）；
+所有读取＝截图（scrot）后由席位看图。自带放行闸、先看后动截图与动作日志。
+
+用法：studio-desk <子命令> [参数]
+  status                 工具放行／桌面在不在／客户端在不在／今日动作条数与作业段数
+  shot                   截一张屏，报存盘路径（产物也落 shots/，编号与日志对应）
+  click <x> <y>          拟人移动到位后单击
+  doubleclick <x> <y>    拟人移动到位后双击
+  move <x> <y>           只做拟人移动（不点击）
+  scroll <up|down> [格]  分格小幅滚动（缺省 2~3 格；格间停 0.5~1.5 秒）
+  key <组合键>            发一次组合键（如 ctrl+a、Return）
+  type <文字>             逐字输入（键间 60~180 毫秒）
+  wait <秒>               等待（不算输入动作，不截图）
+  ocr [文字]              未安装（本镜像不带文字识别，看图由席位模型直接读）——退出码 3
+
+拟人参数（在册口径：分段轨迹＋坐标抖动＋随机间隔＋2 秒硬下限）：
+  - 鼠标移动走分段带弯轨迹（二次贝塞尔）：每段随机步长、单次移动总时长
+    随机 0.4~1.2 秒、路径点含 1~2 像素落点抖动；
+  - 点击＝到位停 80~200 毫秒 → 按下 → 60~140 毫秒 → 抬起；
+  - 相邻动作之间随机间隔、硬下限 2 秒（不足由本脚本自己补等，实际值写日志）；
+  - 逐字输入、键间 60~180 毫秒；滚动每格之间停 0.5~1.5 秒。
+
+放行闸：/app/data/desk-enabled 不存在＝未放行，除 status、shot 外的动作一律
+拒绝（退出码 4，打印「工具未就绪」）。放行由队长在验收后建标记文件。
+
+记账与日志：每个动作一行追加到 $PWD/桌面操作日志/YYYYMMDD.log，制表符分五列：
+  时段(起→止)  动作  坐标/对象  截图编号  间隔
+  （move/click/doubleclick 的坐标列为 (起点)→(终点)·N段·移动X.XX秒：起点＝动作前
+  真实指针位置，移动耗时只计轨迹链自身，不含取位置、截图、点击。）
+输入动作（click/doubleclick/move/scroll/key/type）执行前自动截图到
+$PWD/桌面操作日志/shots/<编号>.png（先看后动，动作与截图编号对应）。
+
+单席顺序使用：本工具不许两个进程并发调用——相邻动作间隔靠读当日日志末行推算，
+没有文件锁，并发会互踩日志与节奏。
+
+环境变量：
+  STUDIO_DESK_DRY_RUN=1  只做参数检查并打印将执行的动作，不发事件、不截图、
+                         不等待、不写日志（单测用）
+  STUDIO_DESK_DISPLAY    桌面显示号（默认 :99）
+
+退出码：0 成功；2 用法错；3 子命令未安装；4 未放行；5 桌面不在（DISPLAY 连不上）。
+
+规程与死命令：/vnc（沙箱内 /opt/ucc-ro/skills/vnc/SKILL.md）——本工具只是它的
+作业面，谁用谁先载入规程。
+"""
+from __future__ import annotations
+
+import os
+import random
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+DISPLAY_DEFAULT = ":99"
+GATE_PATH = "/app/data/desk-enabled"
+LOG_DIRNAME = "桌面操作日志"
+SHOTS_DIRNAME = "shots"
+MIN_GAP_FLOOR = 2.0        # 相邻动作间隔硬下限（秒）
+GAP_RANDOM_EXTRA = 2.0     # 间隔随机附加量（2.0~GAP+FLOOR 秒）
+MOVE_SECONDS_LO, MOVE_SECONDS_HI = 0.4, 1.2   # 单次移动总时长（秒）
+STEP_LO, STEP_HI = 6.0, 18.0                  # 轨迹每段步长（像素）
+JITTER_LO, JITTER_HI = -2, 2                  # 落点抖动（像素）
+CLICK_PAUSE_LO, CLICK_PAUSE_HI = 0.08, 0.20   # 到位后停顿
+KEY_PRESS_LO, KEY_PRESS_HI = 0.06, 0.14       # 按下→抬起
+TYPE_DELAY_LO, TYPE_DELAY_HI = 0.06, 0.18     # 键间延迟
+SCROLL_PAUSE_LO, SCROLL_PAUSE_HI = 0.5, 1.5   # 滚动格间停顿
+SCROLL_DEFAULT = (2, 3)    # 滚动缺省格数区间（随机取）
+MAX_SEGMENTS = 80          # 轨迹段数上限（超长距离防拖沓）
+
+USAGE = (
+    "用法: studio-desk <子命令> [参数]\n"
+    "  status | shot | click <x> <y> | doubleclick <x> <y> | move <x> <y>\n"
+    "  scroll <up|down> [格] | key <组合键> | type <文字> | wait <秒> | ocr [文字]\n"
+    "单席顺序使用，勿两进程并发（无文件锁，间隔靠读当日日志末行推算）\n"
+    "退出码: 0 成功; 2 用法错; 3 子命令未安装; 4 未放行; 5 桌面不在"
+)
+
+# ---------------------------------------------------------------- 基础设施
+
+
+def _display() -> str:
+    return os.environ.get("STUDIO_DESK_DISPLAY") or os.environ.get("DISPLAY") or DISPLAY_DEFAULT
+
+
+def _xenv() -> dict:
+    env = dict(os.environ)
+    env["DISPLAY"] = _display()
+    return env
+
+
+def xd(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    """跑一条 xdotool（XTEST 事件走它，规程死命令：唯一输入通道）。"""
+    return subprocess.run(
+        ["xdotool", *args], env=_xenv(), capture_output=True, text=True, check=check)
+
+
+def desktop_alive() -> tuple[bool, str]:
+    """桌面在不在：xdotool 问分辨率，回（在不在, 描述）。"""
+    try:
+        r = subprocess.run(
+            ["xdotool", "getdisplaygeometry"], env=_xenv(),
+            capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False, f"不在（DISPLAY={_display()} 连不上）"
+    if r.returncode != 0:
+        return False, f"不在（DISPLAY={_display()} 连不上）"
+    geo = r.stdout.strip().split()
+    size = f"{geo[0]}x{geo[1]}" if len(geo) >= 2 else "?"
+    return True, f"在（{_display()}，{size}）"
+
+
+def log_dir() -> Path:
+    return Path.cwd() / LOG_DIRNAME
+
+
+def shots_dir() -> Path:
+    return log_dir() / SHOTS_DIRNAME
+
+
+def today_log() -> Path:
+    return log_dir() / f"{datetime.now():%Y%m%d}.log"
+
+
+def next_shot_no() -> int:
+    shots = shots_dir()
+    if not shots.is_dir():
+        return 1
+    top = 0
+    for p in shots.glob("*.png"):
+        try:
+            top = max(top, int(p.stem))
+        except ValueError:
+            continue
+    return top + 1
+
+
+def take_shot() -> tuple[int, Path]:
+    """scrot 截一张屏，落 shots/<编号>.png，回（编号, 路径）。"""
+    shots_dir().mkdir(parents=True, exist_ok=True)
+    no = next_shot_no()
+    path = shots_dir() / f"{no:04d}.png"
+    r = subprocess.run(["scrot", "--overwrite", str(path)], env=_xenv(),
+                       capture_output=True, text=True)
+    if r.returncode != 0 or not path.is_file():
+        raise RuntimeError(f"scrot 失败: {r.stderr.strip() or r.returncode}")
+    return no, path
+
+
+def parse_stamp(field: str, day: datetime | None = None) -> float:
+    """解析日志时间列（HH:MM:SS.ffffff 或 起→止 的止端）为 unix 秒。"""
+    end = field.split("→")[-1]
+    day = day or datetime.now()
+    t = datetime.strptime(f"{day:%Y%m%d} {end}", "%Y%m%d %H:%M:%S.%f")
+    return t.timestamp()
+
+
+def read_today_rows() -> list[list[str]]:
+    log = today_log()
+    if not log.is_file():
+        return []
+    rows = []
+    for line in log.read_text(encoding="utf-8").splitlines():
+        cols = line.split("\t")
+        if len(cols) >= 5:
+            rows.append(cols)
+    return rows
+
+
+def append_log(action: str, target: str, shot_no: int | None, gap: float,
+               t0: float, t1: float) -> None:
+    """动作一行追加进当日日志（时段、动作、坐标、截图编号、间隔）。"""
+    log_dir().mkdir(parents=True, exist_ok=True)
+    stamp = f"{datetime.fromtimestamp(t0):%H:%M:%S.%f}→{datetime.fromtimestamp(t1):%H:%M:%S.%f}"
+    no = f"shot={shot_no:04d}" if shot_no is not None else "shot=-"
+    row = f"{stamp}\t{action}\t{target}\t{no}\tgap={gap:.2f}s\n"
+    with today_log().open("a", encoding="utf-8") as f:
+        f.write(row)
+
+
+def gap_wait() -> float:
+    """相邻动作随机间隔、硬下限 2 秒：不足本脚本自己补等。回实际补等秒数。"""
+    rows = read_today_rows()
+    if not rows:
+        return 0.0  # 首个动作没有「相邻」
+    try:
+        last_end = parse_stamp(rows[-1][0])
+    except ValueError:
+        return 0.0
+    target = MIN_GAP_FLOOR + random.uniform(0.0, GAP_RANDOM_EXTRA)
+    delta = time.time() - last_end
+    if delta >= target:
+        return 0.0
+    wait = target - delta
+    time.sleep(wait)
+    return wait
+
+
+def status_lines() -> list[str]:
+    gate = Path(GATE_PATH)
+    gate_line = "放行：是" if gate.is_file() else f"放行：否（缺 {GATE_PATH}）"
+    alive, desc = desktop_alive()
+    lines = [
+        "工具：studio-desk（沙箱桌面拟人操作器）",
+        gate_line,
+        f"桌面：{desc}",
+    ]   # 第 54 班：微信／QQ 两行随启动器整件删（客户端已彻底出镜像，J 令 2026-12-13）
+    rows = read_today_rows()
+    segs = 0
+    prev: float | None = None
+    for cols in rows:
+        try:
+            t = parse_stamp(cols[0])
+        except ValueError:
+            continue
+        if prev is None or t - prev > 600:
+            segs += 1
+        prev = t
+    lines.append(f"今日动作：{len(rows)} 条；作业段数：{segs}")
+    return lines
+
+# ---------------------------------------------------------------- 拟人动作
+
+
+def bezier_control(sx: int, sy: int, tx: int, ty: int) -> tuple[float, float]:
+    """带弯：中点沿法线随机偏移（幅度随距离，限 ±150px）。"""
+    mx, my = (sx + tx) / 2.0, (sy + ty) / 2.0
+    dx, dy = tx - sx, ty - sy
+    dist = (dx * dx + dy * dy) ** 0.5
+    if dist < 1:
+        return mx, my
+    offset = max(-150.0, min(150.0, dist * random.uniform(-0.25, 0.25)))
+    nx, ny = -dy / dist, dx / dist
+    return mx + nx * offset, my + ny * offset
+
+
+def pointer_pos() -> tuple[int, int, bool]:
+    """取真实指针位置。getmouselocation 输出形如 x:1099 y:602 screen:0 window:…，
+    取冒号后的数字。取不到回 (0, 0, False)，调用方须明说「起点未知」。"""
+    try:
+        fields: dict[str, str] = {}
+        for token in xd("getmouselocation", check=False).stdout.split():
+            key, _, val = token.partition(":")
+            if val:
+                fields[key] = val
+        return int(fields["x"]), int(fields["y"]), True
+    except (KeyError, ValueError, subprocess.SubprocessError, OSError):
+        return 0, 0, False
+
+
+def human_move(tx: int, ty: int, dry: bool) -> tuple[int, tuple[int, int], bool, float]:
+    """分段带弯轨迹移动；回（段数, 起点, 起点已知, 移动秒数）。总时长随机
+    0.4~1.2 秒，路径点带抖动。轨迹从动作前的真实指针位置出发（不瞬移）。
+
+    全部段合并为一条链式 xdotool 命令（mousemove x y sleep t …）：每段一次
+    subprocess 的进程开销（~10ms）会累积拖长总时长，链式一次进程让总时长
+    由段间 sleep 预算决定（实测口径：单次移动耗时落 0.4~1.2 秒）。链首
+    先钉一个真实起点点（指针已在原地，无跳变），再沿贝塞尔走向目标；
+    移动秒数只计链式命令自身（dry 回计划值，仅参数检查用）。
+    """
+    sx, sy, known = pointer_pos()
+    dist = ((tx - sx) ** 2 + (ty - sy) ** 2) ** 0.5
+    segs = max(2, min(MAX_SEGMENTS, int(dist / random.uniform(STEP_LO, STEP_HI)) + 2))
+    total = random.uniform(MOVE_SECONDS_LO, MOVE_SECONDS_HI)
+    cx, cy = bezier_control(sx, sy, tx, ty)
+    if dry:
+        s_txt = f"({sx},{sy})" if known else "起点未知"
+        print(f"[dry-run] 将移动 {s_txt}→({tx},{ty})：贝塞尔 {segs} 段、"
+              f"总时长 {total:.2f} 秒、路径点抖动 ±2px")
+        return segs, (sx, sy), known, total
+    # 段间 sleep 预算：略留 X 请求自身开销；先随机分配再归一化回预算。
+    budget = total * random.uniform(0.88, 0.96)
+    dts = [budget / segs * random.uniform(0.7, 1.3) for _ in range(segs)]
+    scale = budget / sum(dts)
+    args: list[str] = ["mousemove", str(sx), str(sy)]
+    for i in range(1, segs + 1):
+        t = i / segs
+        u = 1.0 - t
+        bx = u * u * sx + 2 * u * t * cx + t * t * tx
+        by = u * u * sy + 2 * u * t * cy + t * t * ty
+        jx = int(round(bx)) + random.randint(JITTER_LO, JITTER_HI)
+        jy = int(round(by)) + random.randint(JITTER_LO, JITTER_HI)
+        args += ["mousemove", str(jx), str(jy)]
+        if i < segs:
+            args += ["sleep", f"{dts[i - 1] * scale:.4f}"]
+    t_start = time.monotonic()
+    xd(*args)
+    move_sec = time.monotonic() - t_start
+    return segs, (sx, sy), known, move_sec
+
+
+def press_button(dry: bool) -> None:
+    """按下→60~140ms→抬起。"""
+    if dry:
+        print("[dry-run] 将 mousedown 1 → 0.06~0.14s → mouseup 1")
+        return
+    xd("mousedown", "1")
+    time.sleep(random.uniform(KEY_PRESS_LO, KEY_PRESS_HI))
+    xd("mouseup", "1")
+
+
+def human_click(tx: int, ty: int, double: bool, dry: bool) -> tuple[int, tuple[int, int], bool, float]:
+    """拟人移动到位，停 80~200ms → 按；双击再来一轮。
+    只服务 click／doubleclick：move 单独走 human_move（不点击）。"""
+    result = human_move(tx, ty, dry)
+    if dry:
+        print(f"[dry-run] 将{'双击' if double else '单击'} ({tx},{ty})："
+              f"到位停 0.08~0.20s → 按下 → 0.06~0.14s → 抬起"
+              + ("（×2 轮，轮间 0.08~0.16s）" if double else ""))
+        return result
+    time.sleep(random.uniform(CLICK_PAUSE_LO, CLICK_PAUSE_HI))
+    press_button(dry)
+    if double:
+        time.sleep(random.uniform(0.08, 0.16))
+        press_button(dry)
+    return result
+
+
+def do_scroll(direction: str, cells: int, dry: bool) -> None:
+    """分格小幅滚：每格一次滚轮，格间停 0.5~1.5 秒。"""
+    button = "5" if direction == "down" else "4"
+    if dry:
+        print(f"[dry-run] 将滚动 {direction}×{cells}：每格 xdotool click {button}，"
+              f"格间停 {SCROLL_PAUSE_LO}~{SCROLL_PAUSE_HI}s")
+        return
+    for i in range(cells):
+        xd("click", button)
+        if i < cells - 1:
+            time.sleep(random.uniform(SCROLL_PAUSE_LO, SCROLL_PAUSE_HI))
+
+
+def do_key(combo: str, dry: bool) -> None:
+    if dry:
+        print(f"[dry-run] 将按键 xdotool key {combo}")
+        return
+    xd("key", combo)
+
+
+def do_type(text: str, dry: bool) -> None:
+    """逐字输入、键间 60~180 毫秒。"""
+    if dry:
+        print(f"[dry-run] 将逐字输入 {len(text)} 字：每字 xdotool type -- <字>，"
+              f"键间 {TYPE_DELAY_LO}~{TYPE_DELAY_HI}s")
+        return
+    for i, ch in enumerate(text):
+        xd("type", "--", ch)
+        if i < len(text) - 1:
+            time.sleep(random.uniform(TYPE_DELAY_LO, TYPE_DELAY_HI))
+
+# ---------------------------------------------------------------- 参数解析
+
+
+def _int_arg(value: str, name: str) -> int:
+    try:
+        n = int(value)
+    except ValueError:
+        raise UsageError(f"{name} 不是整数: {value!r}")
+    if n < 0:
+        raise UsageError(f"{name} 不能为负: {value!r}")
+    return n
+
+
+class UsageError(Exception):
+    pass
+
+
+def parse_args(argv: list[str]) -> tuple[str, list[str]]:
+    if not argv:
+        raise UsageError("缺子命令")
+    cmd, rest = argv[0], argv[1:]
+    if cmd in ("click", "doubleclick", "move"):
+        if len(rest) != 2:
+            raise UsageError(f"{cmd} 需要 <x> <y> 两个整数")
+        x, y = _int_arg(rest[0], "x"), _int_arg(rest[1], "y")
+        return cmd, [x, y]
+    if cmd == "scroll":
+        if not rest or rest[0] not in ("up", "down"):
+            raise UsageError("scroll 需要方向 <up|down>，可带格数（正整数）")
+        if len(rest) == 1:
+            return cmd, [rest[0], random.randint(*SCROLL_DEFAULT)]
+        if len(rest) == 2:
+            cells = _int_arg(rest[1], "格数")
+            if cells < 1:
+                raise UsageError("格数必须是正整数")
+            return cmd, [rest[0], cells]
+        raise UsageError("scroll 最多带一个格数参数")
+    if cmd == "key":
+        if len(rest) != 1 or not rest[0].strip():
+            raise UsageError("key 需要一个组合键（如 ctrl+a）")
+        return cmd, [rest[0].strip()]
+    if cmd == "type":
+        if len(rest) != 1 or not rest[0]:
+            raise UsageError("type 需要要输入的文字")
+        return cmd, [rest[0]]
+    if cmd == "wait":
+        if len(rest) != 1:
+            raise UsageError("wait 需要一个秒数")
+        try:
+            sec = float(rest[0])
+        except ValueError:
+            raise UsageError(f"wait 不是数字: {rest[0]!r}")
+        if sec <= 0:
+            raise UsageError("wait 要正的秒数")
+        return cmd, [sec]
+    if cmd in ("status", "shot", "ocr"):
+        if rest:
+            if cmd == "ocr" and len(rest) == 1:
+                return cmd, rest
+            raise UsageError(f"{cmd} 不带参数" if cmd != "ocr" else "ocr 最多带一个关键词")
+        return cmd, []
+    raise UsageError(f"未知子命令: {cmd}")
+
+
+# ---------------------------------------------------------------- 主流程
+
+INPUT_ACTIONS = ("click", "doubleclick", "move", "scroll", "key", "type")
+
+
+def main(argv: list[str]) -> int:
+    try:
+        cmd, args = parse_args(argv)
+    except UsageError as e:
+        print(f"用法错: {e}", file=sys.stderr)
+        print(USAGE, file=sys.stderr)
+        return 2
+
+    dry = os.environ.get("STUDIO_DESK_DRY_RUN") == "1"
+
+    if cmd == "status":
+        print("\n".join(status_lines()))
+        return 0
+
+    if dry:
+        # 单测通道：只做参数检查与打印将执行的动作（上面 parse 已查参）。
+        if cmd == "shot":
+            print("[dry-run] 将截图到 桌面操作日志/shots/<编号>.png")
+        elif cmd == "ocr":
+            print("未安装")
+            return 3
+        elif cmd == "wait":
+            print(f"[dry-run] 将等待 {args[0]} 秒")
+        elif cmd in INPUT_ACTIONS:
+            if cmd == "scroll":
+                do_scroll(args[0], args[1], dry)
+            elif cmd == "key":
+                do_key(args[0], dry)
+            elif cmd == "type":
+                do_type(args[0], dry)
+            elif cmd == "move":
+                human_move(args[0], args[1], dry)  # 只移动、不点击
+            else:
+                human_click(args[0], args[1], cmd == "doubleclick", dry)
+        return 0
+
+    if cmd == "shot":
+        # shot 不经放行闸（工单：除 status、shot 外的动作才被拒）。
+        alive, desc = desktop_alive()
+        if not alive:
+            print(f"桌面不在：{desc}")
+            return 5
+        no, path = take_shot()
+        append_log("shot", "-", no, 0.0, time.time(), time.time())
+        print(f"已保存: {path}")
+        return 0
+
+    # ocr 未安装，与放行闸无关：任何时候都回 3（工单：判定在闸前）。
+    if cmd == "ocr":
+        print("未安装")
+        return 3
+
+    # 放行闸：/app/data/desk-enabled 不存在＝未放行（status、shot 已在上面分流放行）。
+    if not Path(GATE_PATH).is_file():
+        print("工具未就绪（未放行：缺 /app/data/desk-enabled；放行由队长来做）")
+        return 4
+
+    # 桌面检测。
+    alive, desc = desktop_alive()
+    if not alive:
+        print(f"桌面不在：{desc}")
+        return 5
+
+    if cmd == "wait":
+        gap = gap_wait()
+        t0 = time.time()
+        time.sleep(args[0])
+        append_log("wait", f"{args[0]:g}s", None, gap, t0, time.time())
+        print(f"已等待 {args[0]:g} 秒")
+        return 0
+
+    # 输入动作：先补足间隔，再「先看后动」截图，再动作，最后记账。
+    gap = gap_wait()
+    shot_no, _path = take_shot()
+    t0 = time.time()
+    if cmd == "scroll":
+        do_scroll(args[0], args[1], dry)
+        target = f"{args[0]}×{args[1]}"
+    elif cmd == "key":
+        do_key(args[0], dry)
+        target = args[0]
+    elif cmd == "type":
+        do_type(args[0], dry)
+        target = args[0].replace("\t", " ").replace("\n", " ")
+    else:
+        # move 只移动不点击；click/doubleclick 才走 human_click。
+        if cmd == "move":
+            segs, start, known, move_sec = human_move(args[0], args[1], dry)
+        else:
+            segs, start, known, move_sec = human_click(
+                args[0], args[1], cmd == "doubleclick", dry)
+        s_txt = f"({start[0]},{start[1]})" if known else "(起点未知)"
+        target = f"{s_txt}→({args[0]},{args[1]})·{segs}段·移动{move_sec:.2f}秒"
+    t1 = time.time()
+    append_log(cmd, target, shot_no, gap, t0, t1)
+    print(f"已执行 {cmd} {target}（截图 shot={shot_no:04d}，间隔 {gap:.2f}s）")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

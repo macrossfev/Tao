@@ -1,0 +1,35 @@
+# tao 产品镜像 · 纯净 Tao 版（T-RUST-4 班，2026-12-13 J 令「原版本不删，新打包一个做对比」）。
+# 与 Dockerfile.product 的差异只有四处：
+#   1) 不打入 /usr/local/bin/claude（355MB Bun 引擎二进制）；
+#   2) 不打入 installers/（QQ／微信手动装入口，34MB）；
+#   3) ENV STUDIO_ENGINE=tao —— scripts/tao_seat.sh 拉起 /usr/local/bin/tao-agent（UX20-2b2 原生唯一）
+#      （2.0MB musl 静态，见 tao-agent/；编译线＝musl 静态，宿主 NixOS glibc 产物进不了容器）；
+#   4) 「原始状态包」（PKG-2 班，2026-12-17）：不带班子的五样——共享技能库 /opt/ucc-ro/skills、子代理
+#      /opt/ucc-ro/agents、cc-continuity、人格目录 /root/share/config/personality、ntd-avatars。
+#      包里只留产品自己的东西：席位的技能与身份都走 /app/tao-skills，队长头像在各皮肤包的 /packs/ 里。
+# 构建上下文由 scripts/product_assets.py stage --tao 生成（.product/context；只暂存 5 项资产，
+#   按 build-info.json 里的顺序：engine、tao-engine、tao-skills、herdr、installers——首尾两项本镜像不 COPY）。
+# 构建入口＝scripts/build_product_tao.sh（DEPS-2b，2026-12-16）：先建开发镜像（从冻结的依赖底包出发、过依赖闸）、
+#   查基底不比源码旧、暂存资产（带 --tao），再按本文件 build，成品再过依赖闸——不要手敲 docker build。
+# 出对比包：bash scripts/export_windows_wsl_tao.sh（→ dist/Tao-windows-wsl-<VERSION>/）
+# BASE 由构建命令传（--build-arg BASE=<image_dev>:<版本>）；不再写死默认值
+ARG BASE
+FROM ${BASE}
+
+COPY VERSION /app/VERSION
+# 产品指纹（RENAME-3c：/api/health 的 product 字段与 wsl_start.sh 探针读它）
+COPY product.json /app/product.json
+
+# 纯净 Tao 版默认引擎＝tao（本镜像不含 claude，切回无意义；变量进环境，seat 脚本认它）
+ENV STUDIO_ENGINE=tao
+
+COPY --chmod=0755 engine/tao-agent /usr/local/bin/tao-agent
+# T-RUST-7：席位通信入口软链（tao-msg send/list＝tao-agent msg 子命令）
+RUN ln -sfn tao-agent /usr/local/bin/tao-msg
+# T-RUST-7：Tao 专属核心技能包（tao_seat.sh 默认 --skills-dir /app/tao-skills）
+COPY tao-skills/ /app/tao-skills/
+COPY --chmod=0755 herdr/herdr.real /usr/local/bin/herdr
+
+# 构建信息（build-info.json 记录暂存上下文的资产清单——本线经 stage --tao 是 5 项；
+# 其中 engine（claude）与 installers 本镜像不 COPY，以本注释为准）
+COPY build-info.json /app/BUILD_INFO.json

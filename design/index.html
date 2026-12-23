@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151619">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f7f9">
+<title>Tao 工作台 · 风格方案「仪表台」</title>
+<style id="tokens-css">
+/* Tao 工作台 · 风格方案「仪表台」令牌。由 DESIGN.md 生成，勿手改。 */
+:root {
+  color-scheme: dark;
+  --color-bg: #151619;
+  --color-bg-sunken: #0f1013;
+  --color-bg-raised: #1f2024;
+  --color-bg-overlay: #27292d;
+  --color-fg: #e7e9ee;
+  --color-fg-muted: #abaeb4;
+  --color-fg-subtle: #8c8f97;
+  --color-border: #313337;
+  --color-border-strong: #656970;
+  --color-accent: #78aef2;
+  --color-accent-soft: #1c2f46;
+  --color-on-accent: #151619;
+  --color-status-ok: #79c289;
+  --color-status-warn: #e6b55d;
+  --color-status-err: #ed756e;
+  --color-status-ok-soft: #172c1c;
+  --color-status-warn-soft: #34260c;
+  --color-status-err-soft: #3a1d1b;
+  --color-primary: #78aef2;
+  --color-status-info: #78aef2;
+  --ansi-black: #7c8190;
+  --ansi-red: #f7768e;
+  --ansi-green: #9ece6a;
+  --ansi-yellow: #e0af68;
+  --ansi-blue: #7aa2f7;
+  --ansi-magenta: #bb9af7;
+  --ansi-cyan: #7dcfff;
+  --ansi-white: #c0caf5;
+  --ansi-bright-black: #9aa0ad;
+  --ansi-bright-red: #ff8ea2;
+  --ansi-bright-green: #b9f27c;
+  --ansi-bright-yellow: #ffd77e;
+  --ansi-bright-blue: #9ab8ff;
+  --ansi-bright-magenta: #cfb1fe;
+  --ansi-bright-cyan: #a3dcff;
+  --ansi-bright-white: #e6ecff;
+  --font-sans: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  --type-display: 600 1.75rem/1.15 var(--font-sans);
+  --type-heading: 600 1.25rem/1.25 var(--font-sans);
+  --type-title: 600 1.0rem/1.3 var(--font-sans);
+  --type-prose: 400 1.0rem/1.6 var(--font-sans);
+  --type-body: 400 0.875rem/1.5 var(--font-sans);
+  --type-action: 500 0.875rem/1.3 var(--font-sans);
+  --type-label: 500 0.75rem/1.3 var(--font-sans);
+  --type-metric: 600 1.5rem/1.1 var(--font-sans);
+  --type-mono: 400 0.8125rem/1.5 var(--font-mono);
+  --rounded-sm: 6px;
+  --rounded-md: 10px;
+  --rounded-lg: 14px;
+  --rounded-full: 9999px;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-sheet: 30;
+  --z-dialog: 40;
+  --z-toast: 50;
+  --motion-instant: 0ms;
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 250ms;
+  --motion-sheet: 400ms;
+  --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --motion-ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --motion-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --color-bg: #f5f7f9;
+    --color-bg-sunken: #eceff2;
+    --color-bg-raised: #ffffff;
+    --color-bg-overlay: #ffffff;
+    --color-fg: #1f2228;
+    --color-fg-muted: #575b64;
+    --color-fg-subtle: #676c75;
+    --color-border: #d7dbe0;
+    --color-border-strong: #888c94;
+    --color-accent: #1d5ab0;
+    --color-accent-soft: #dbe9fc;
+    --color-on-accent: #ffffff;
+    --color-status-ok: #21763c;
+    --color-status-warn: #945000;
+    --color-status-err: #be3029;
+    --color-status-ok-soft: #e3f6e6;
+    --color-status-warn-soft: #fff1d6;
+    --color-status-err-soft: #ffe9e5;
+    --color-primary: #1d5ab0;
+    --color-status-info: #1d5ab0;
+    --ansi-black: #2f333b;
+    --ansi-red: #b3261e;
+    --ansi-green: #1f7a3f;
+    --ansi-yellow: #8a5a00;
+    --ansi-blue: #1d5ab0;
+    --ansi-magenta: #6b3fa0;
+    --ansi-cyan: #0f6f8f;
+    --ansi-white: #5f646e;
+    --ansi-bright-black: #3a3f48;
+    --ansi-bright-red: #a81f1a;
+    --ansi-bright-green: #1c6f39;
+    --ansi-bright-yellow: #7d4d00;
+    --ansi-bright-blue: #1a4f9c;
+    --ansi-bright-magenta: #5e3590;
+    --ansi-bright-cyan: #0c607c;
+    --ansi-bright-white: #2f333b;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #f5f7f9;
+  --color-bg-sunken: #eceff2;
+  --color-bg-raised: #ffffff;
+  --color-bg-overlay: #ffffff;
+  --color-fg: #1f2228;
+  --color-fg-muted: #575b64;
+  --color-fg-subtle: #676c75;
+  --color-border: #d7dbe0;
+  --color-border-strong: #888c94;
+  --color-accent: #1d5ab0;
+  --color-accent-soft: #dbe9fc;
+  --color-on-accent: #ffffff;
+  --color-status-ok: #21763c;
+  --color-status-warn: #945000;
+  --color-status-err: #be3029;
+  --color-status-ok-soft: #e3f6e6;
+  --color-status-warn-soft: #fff1d6;
+  --color-status-err-soft: #ffe9e5;
+  --color-primary: #1d5ab0;
+  --color-status-info: #1d5ab0;
+  --ansi-black: #2f333b;
+  --ansi-red: #b3261e;
+  --ansi-green: #1f7a3f;
+  --ansi-yellow: #8a5a00;
+  --ansi-blue: #1d5ab0;
+  --ansi-magenta: #6b3fa0;
+  --ansi-cyan: #0f6f8f;
+  --ansi-white: #5f646e;
+  --ansi-bright-black: #3a3f48;
+  --ansi-bright-red: #a81f1a;
+  --ansi-bright-green: #1c6f39;
+  --ansi-bright-yellow: #7d4d00;
+  --ansi-bright-blue: #1a4f9c;
+  --ansi-bright-magenta: #5e3590;
+  --ansi-bright-cyan: #0c607c;
+  --ansi-bright-white: #2f333b;
+}
+
+</style>
+<style id="override"></style>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;background:var(--color-bg);color:var(--color-fg);font:var(--type-body);-webkit-font-smoothing:antialiased}
+::selection{background:var(--color-accent-soft);color:var(--color-fg)}
+a{color:var(--color-accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.tnum{font-variant-numeric:tabular-nums}
+.sp{margin-left:auto}
+.note{font:var(--type-label);color:var(--color-fg-muted)}
+.ic{width:20px;height:20px;flex:none;display:block}
+.ic.sm{width:16px;height:16px}
+.ic.lg{width:24px;height:24px}
+.mark{width:20px;height:20px;flex:none;color:var(--color-accent)}
+i[data-ic]{display:inline-flex}
+
+/* ---------- 文档外壳 ---------- */
+.top{position:sticky;top:0;z-index:var(--z-sticky);display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;padding-top:env(safe-area-inset-top);background:var(--color-bg-sunken);border-bottom:1px solid var(--color-border)}
+.top b{font:var(--type-title)}
+.top .tag{font:var(--type-label);color:var(--color-fg-muted)}
+.shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;max-width:1280px;margin:0 auto;padding:24px 24px 64px}
+.toc{position:sticky;top:72px;align-self:start}
+.toc a{display:block;padding:6px 8px;border-radius:var(--rounded-sm);color:var(--color-fg-muted);text-decoration:none;font:var(--type-action)}
+.toc a:hover{background:color-mix(in oklab,var(--color-fg) 6%,transparent);color:var(--color-fg)}
+section{scroll-margin-top:72px;margin-bottom:56px}
+section>h2{font:var(--type-heading);margin-bottom:8px}
+section>p.lead{max-width:60em;color:var(--color-fg-muted);margin-bottom:16px}
+h3{font:var(--type-title);margin:24px 0 8px}
+.well{background:var(--color-bg-sunken);border:1px solid var(--color-border);border-radius:var(--rounded-md);padding:16px;margin-bottom:16px}
+.cap{font:var(--type-label);color:var(--color-fg-subtle);margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+table{width:100%;border-collapse:collapse;font:var(--type-body)}
+th{font:var(--type-label);color:var(--color-fg-muted);text-align:left;font-weight:500}
+th,td{padding:8px 12px 8px 0;border-bottom:1px solid var(--color-border);vertical-align:top}
+td:first-child,th:first-child{padding-left:0}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin:4px 0}
+
+/* ---------- 色板 ---------- */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.sw{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start}
+.sw .chip{width:48px;height:48px;border-radius:var(--rounded-sm);border:1px solid var(--color-border-strong)}
+.sw b{font-weight:500}
+.hex{font:var(--type-mono);color:var(--color-fg-muted)}
+.surfaces{display:flex;gap:8px;flex-wrap:wrap}
+.surfaces div{display:grid;place-items:center;width:140px;height:72px;border:1px solid var(--color-border);border-radius:var(--rounded-sm);font:var(--type-label);color:var(--color-fg-muted)}
+
+/* ---------- 字体 ---------- */
+.typerow{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--color-border)}
+.spec{font:var(--type-mono);color:var(--color-fg-subtle)}
+
+/* ---------- 尺度 ---------- */
+.spacerow{display:grid;grid-template-columns:110px 60px minmax(0,1fr);gap:12px;align-items:center;padding:4px 0}
+.spacerow i{display:block;height:12px;border-radius:2px;background:var(--color-accent)}
+.radii{display:flex;gap:16px;flex-wrap:wrap}
+.radii div{width:96px;height:64px;border:1px solid var(--color-border-strong);background:var(--color-bg-raised);display:grid;place-items:center;font:var(--type-label);color:var(--color-fg-muted)}
+
+/* ---------- 图标 ---------- */
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.ic-cell{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:1px solid var(--color-border);border-radius:var(--rounded-sm);font:var(--type-label);color:var(--color-fg-muted)}
+
+/* ---------- 控件 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:32px;padding:0 12px;border:1px solid transparent;border-radius:var(--rounded-sm);background:transparent;color:var(--color-fg);font:var(--type-action);white-space:nowrap;text-decoration:none;transition:background var(--motion-fast) var(--motion-ease-out),border-color var(--motion-fast) var(--motion-ease-out),color var(--motion-fast) var(--motion-ease-out)}
+.btn.primary{background:var(--color-primary);color:var(--color-on-accent)}
+.btn.secondary{background:var(--color-bg-raised);border-color:var(--color-border-strong)}
+.btn.ghost{color:var(--color-fg-muted)}
+.btn.danger{color:var(--color-status-err);border-color:var(--color-border-strong)}
+.btn.icon{width:32px;padding:0}
+.btn.sm{height:28px;padding:0 8px}
+.btn.icon.sm{width:28px}
+.btn.lg{height:44px;padding:0 16px}
+.btn.icon.lg{width:44px}
+@media (hover:hover){
+  .btn:hover,.btn.is-hover{background:color-mix(in oklab,var(--color-fg) 6%,transparent)}
+  .btn.primary:hover,.btn.primary.is-hover{background:color-mix(in oklab,var(--color-primary) 88%,var(--color-fg))}
+  .btn.ghost:hover,.btn.ghost.is-hover{color:var(--color-fg)}
+}
+.btn:active,.btn.is-active{background:color-mix(in oklab,var(--color-fg) 10%,transparent);transform:scale(.97)}
+.btn.primary:active,.btn.primary.is-active{background:color-mix(in oklab,var(--color-primary) 80%,var(--color-fg))}
+.btn:disabled{color:color-mix(in oklab,var(--color-fg) 38%,transparent);background:transparent;border-color:var(--color-border);cursor:not-allowed}
+.btn.is-focus{outline:2px solid var(--color-accent);outline-offset:2px}
+.seg{display:inline-flex;padding:2px;background:var(--color-bg-sunken);border:1px solid var(--color-border);border-radius:var(--rounded-sm)}
+.seg button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:0;border-radius:calc(var(--rounded-sm) - 2px);background:transparent;color:var(--color-fg-muted);font:var(--type-action);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--color-bg-raised);color:var(--color-fg);font-weight:600}
+.input,select.input{height:32px;padding:0 10px;background:var(--color-bg-sunken);border:1px solid var(--color-border-strong);border-radius:var(--rounded-sm);color:var(--color-fg);font:var(--type-body)}
+.input::placeholder{color:var(--color-fg-subtle)}
+textarea.input{height:auto;padding:8px 10px;line-height:1.5;resize:vertical}
+.input[aria-invalid="true"]{border-color:var(--color-status-err)}
+.field-err{margin-top:4px;font:var(--type-label);color:var(--color-status-err)}
+.lbl{font:var(--type-label);color:var(--color-fg-muted)}
+.switch{position:relative;flex:none;width:36px;height:20px;padding:0;border-radius:var(--rounded-full);border:1px solid var(--color-border-strong);background:var(--color-bg-sunken)}
+.switch::before{content:"";position:absolute;inset:-6px -4px}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--color-fg-subtle)}
+.switch[aria-checked="true"]{background:var(--color-accent);border-color:var(--color-accent)}
+.switch[aria-checked="true"]::after{left:18px;background:var(--color-on-accent)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--color-border);border-radius:var(--rounded-full);background:transparent;color:var(--color-fg-muted);font:var(--type-action);white-space:nowrap}
+
+/* ---------- 席位灯与状态 ---------- */
+.lamp{width:10px;height:10px;flex:none;display:block}
+.lamp.working{color:var(--color-accent)}
+.lamp.needs{color:var(--color-status-warn)}
+.lamp.blocked{color:var(--color-status-err)}
+.lamp.idle,.lamp.done,.lamp.off{color:var(--color-fg-subtle)}
+.status{display:inline-flex;align-items:center;gap:6px;font:var(--type-label);color:var(--color-fg-muted);white-space:nowrap}
+.badge-warn{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 6px;border-radius:var(--rounded-full);background:var(--color-status-warn-soft);color:var(--color-status-warn);font:var(--type-label);white-space:nowrap}
+.seat{display:grid;grid-template-columns:10px 24px minmax(0,1fr) auto auto;gap:8px;align-items:center;height:32px;padding:0 8px;border-radius:var(--rounded-sm);color:var(--color-fg)}
+.seat .av{width:24px;height:24px;border-radius:var(--rounded-full);background:var(--color-bg-raised);border:1px solid var(--color-border);display:grid;place-items:center;font:var(--type-label);color:var(--color-fg-muted)}
+.seat .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .role,.seat .fresh{font:var(--type-label);color:var(--color-fg-muted);white-space:nowrap}
+.seat .fresh{color:var(--color-fg-subtle)}
+.seat[aria-current="true"]{background:var(--color-accent-soft)}
+.seat[aria-current="true"] .fresh{color:var(--color-fg-muted)}
+.rail-h{font:var(--type-label);color:var(--color-fg-subtle);padding:8px 8px 4px}
+
+/* ---------- 舞台 ---------- */
+.tabs{display:flex;gap:4px;height:36px;align-items:flex-end;padding:0 12px;border-bottom:1px solid var(--color-border)}
+.tabs button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--color-fg-muted);font:var(--type-action);white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--color-fg);border-bottom-color:var(--color-accent)}
+.seatbar{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;flex-wrap:wrap}
+.seatbar .name{font:var(--type-title)}
+.sid{font:var(--type-mono);color:var(--color-fg-subtle)}
+.ctxnum{font:var(--type-label);color:var(--color-fg-muted)}
+.ctxline{height:4px;background:var(--color-bg-sunken)}
+.ctxline i{display:block;height:100%;background:var(--color-accent)}
+.ctxline.warn i{background:var(--color-status-warn)}
+.ctxline.err i{background:var(--color-status-err)}
+.chat{display:flex;flex-direction:column;gap:12px;padding:16px;width:100%;max-width:46em}
+.msg{display:flex;flex-direction:column;gap:4px;max-width:88%}
+.msg.user{align-self:flex-end;align-items:flex-end}
+.msg .who{font:var(--type-label);color:var(--color-fg-subtle)}
+.bubble{padding:10px 12px;border:1px solid var(--color-border);border-radius:var(--rounded-md);background:var(--color-bg-raised);font:var(--type-prose);white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user .bubble{background:var(--color-bg-overlay)}
+.bubble.pending{color:var(--color-fg-subtle)}
+.sys{align-self:center;font:var(--type-label);color:var(--color-fg-subtle)}
+.tool{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--color-border);border-radius:var(--rounded-sm);background:var(--color-bg-sunken);font:var(--type-mono);color:var(--color-fg-muted)}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:var(--rounded-md);font:var(--type-body)}
+.notice .nt{font-weight:600}
+.notice p{margin-top:4px}
+.notice .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.notice.ok{background:var(--color-status-ok-soft)}.notice.ok .nt,.notice.ok>.ic{color:var(--color-status-ok)}
+.notice.warn{background:var(--color-status-warn-soft)}.notice.warn .nt,.notice.warn>.ic{color:var(--color-status-warn)}
+.notice.err{background:var(--color-status-err-soft)}.notice.err .nt,.notice.err>.ic{color:var(--color-status-err)}
+.toast{display:inline-flex;align-items:center;gap:10px;padding:8px 12px;background:var(--color-bg-overlay);border:1px solid var(--color-border-strong);border-radius:var(--rounded-md);font:var(--type-action)}
+.composer{display:flex;flex-direction:column;gap:8px;padding:8px 12px;background:var(--color-bg-sunken);border-top:1px solid var(--color-border)}
+.composer .row{display:flex;gap:8px;align-items:flex-end;flex-wrap:nowrap}
+.composer textarea{flex:1;min-width:0;min-height:40px;max-height:160px}
+.empty{padding:8px 0}
+.empty p{color:var(--color-fg-muted);margin-bottom:12px}
+.sk{height:12px;border-radius:var(--rounded-sm);background:var(--color-bg-raised)}
+
+/* ---------- 浮层 ---------- */
+.menu{min-width:220px;padding:4px;background:var(--color-bg-overlay);border:1px solid var(--color-border-strong);border-radius:var(--rounded-md)}
+.menu button{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:var(--rounded-sm);background:transparent;color:var(--color-fg);font:var(--type-action);text-align:left}
+.menu button:hover{background:color-mix(in oklab,var(--color-fg) 6%,transparent)}
+.menu .sep{height:1px;margin:4px 0;background:var(--color-border)}
+.kbd{margin-left:auto;font:var(--type-mono);color:var(--color-fg-subtle)}
+.palette{width:min(560px,100%);overflow:hidden;background:var(--color-bg-overlay);border:1px solid var(--color-border-strong);border-radius:var(--rounded-lg)}
+.palette input{width:100%;height:44px;padding:0 14px;border:0;border-bottom:1px solid var(--color-border);background:transparent;font:var(--type-body)}
+.palette .menu{border:0;border-radius:0;background:transparent}
+.dialog{width:min(420px,100%);padding:16px;background:var(--color-bg-overlay);border:1px solid var(--color-border-strong);border-radius:var(--rounded-lg)}
+.dialog p{margin:8px 0 16px;color:var(--color-fg-muted)}
+.dialog .row{justify-content:flex-end}
+.sheet{width:min(880px,100%);display:grid;grid-template-columns:168px minmax(0,1fr);overflow:hidden;background:var(--color-bg-raised);border:1px solid var(--color-border-strong);border-radius:var(--rounded-lg)}
+.sheet nav{padding:8px;background:var(--color-bg-sunken);border-right:1px solid var(--color-border)}
+.sheet nav button{display:block;width:100%;height:32px;padding:0 10px;border:0;border-radius:var(--rounded-sm);background:transparent;color:var(--color-fg-muted);font:var(--type-action);text-align:left}
+.sheet nav button[aria-selected="true"]{background:var(--color-accent-soft);color:var(--color-fg)}
+.sheet .pane{padding:16px;min-width:0}
+.rowitem{display:flex;align-items:center;gap:16px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--color-border)}
+.rowitem:last-child{border-bottom:0}
+.rowitem .txt{flex:1;min-width:0}
+.rowitem small{display:block;font:var(--type-label);color:var(--color-fg-muted)}
+.drawer{width:min(420px,100%);background:var(--color-bg-raised);border:1px solid var(--color-border-strong);border-radius:var(--rounded-md)}
+.drawer .head{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 8px 0 16px;border-bottom:1px solid var(--color-border)}
+.drawer .head b{font:var(--type-title)}
+.drawer .body{padding:8px}
+
+/* ---------- 整屏样机 ---------- */
+.frame{overflow:auto;border:1px solid var(--color-border);border-radius:var(--rounded-md)}
+.app{display:flex;flex-direction:column;height:640px;min-width:960px;background:var(--color-bg)}
+.app-top{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px;background:var(--color-bg-sunken);border-bottom:1px solid var(--color-border)}
+.app-top b{font:var(--type-title)}
+.app-body{flex:1;display:grid;grid-template-columns:240px minmax(0,1fr);min-height:0}
+.app-rail{padding:8px;overflow:auto;background:var(--color-bg-sunken);border-right:1px solid var(--color-border)}
+.app-stage{display:flex;flex-direction:column;min-height:0}
+.app-scroll{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center}
+.term{flex:1;min-height:0;overflow:auto;padding:12px;background:var(--color-bg-sunken);color:var(--color-fg);font:var(--type-mono);white-space:pre-wrap}
+.phones{display:flex;gap:24px;flex-wrap:wrap}
+.phone{display:flex;flex-direction:column;width:390px;height:720px;overflow:hidden;background:var(--color-bg);border:1px solid var(--color-border-strong);border-radius:20px}
+.ph-top{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 8px;background:var(--color-bg-sunken);border-bottom:1px solid var(--color-border)}
+.ph-top .name{font:var(--type-title)}
+.ph-body{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center}
+.phone .seat{height:44px}
+.phone .seat .av{width:32px;height:32px}
+.phone .btn{height:44px}
+.phone .btn.icon{width:44px}
+.phone .btn.sm{height:44px;padding:0 12px}
+.phone .input,select.input{height:44px;font-size:1rem}
+.phone .composer textarea{font-size:1rem}
+
+/* ---------- 导出/导入 ---------- */
+.io{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.io-status{min-height:20px;margin-top:12px;font:var(--type-label);color:var(--color-fg-muted)}
+pre{overflow:auto;margin:12px 0 0;padding:12px;background:var(--color-bg-sunken);border:1px solid var(--color-border);border-radius:var(--rounded-sm);font:var(--type-mono);color:var(--color-fg-muted)}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:minmax(0,1fr);padding:16px 16px 48px}
+  .toc{position:static;display:flex;flex-wrap:wrap;gap:4px}
+  .typerow{grid-template-columns:minmax(0,1fr);gap:4px}
+  .sheet{grid-template-columns:minmax(0,1fr)}
+  .sheet nav{display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--color-border)}
+  .sheet nav button{flex:none;width:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0ms!important;animation-duration:0ms!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="mark" viewBox="0 0 12 12"><path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M6 .9 11.1 6 6 11.1.9 6Z"/><path fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M6 3.6 8.4 6 6 8.4 3.6 6Z"/></symbol>
+  <symbol id="lamp-working" viewBox="0 0 12 12"><path fill="currentColor" fill-rule="evenodd" d="M6 .8 11.2 6 6 11.2.8 6Zm0 3.2L3.6 6 6 8.4 8.4 6Z"/></symbol>
+  <symbol id="lamp-needs" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path fill="currentColor" d="M6 2.6 9.4 6 6 9.4 2.6 6Z"/></symbol>
+  <symbol id="lamp-blocked" viewBox="0 0 12 12"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></symbol>
+  <symbol id="lamp-idle" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="lamp-done" viewBox="0 0 12 12"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M2.2 6.4l2.6 2.6 5-5.6"/></symbol>
+  <symbol id="lamp-off" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></symbol>
+</svg>
+
+<header class="top">
+  <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+  <b>Tao 工作台</b>
+  <span class="tag">风格方案「仪表台」· 样例页</span>
+  <span class="sp"></span>
+  <div class="seg" id="theme" role="group" aria-label="主题">
+    <button type="button" data-theme="dark" aria-pressed="true">深色</button>
+    <button type="button" data-theme="light" aria-pressed="false">浅色</button>
+  </div>
+</header>
+
+<div class="shell">
+<nav class="toc" aria-label="目录">
+  <a href="#dir">方向</a>
+  <a href="#color">色彩</a>
+  <a href="#type">字体</a>
+  <a href="#scale">间距 · 圆角 · 层级 · 动效</a>
+  <a href="#icon">图标</a>
+  <a href="#comp">组件</a>
+  <a href="#app">整屏样机</a>
+  <a href="#io">导出 · 导入</a>
+</nav>
+
+<main>
+<section id="dir" aria-labelledby="h-dir">
+  <h2 id="h-dir">方向</h2>
+  <p class="lead">一个操作者在一块屏幕上带一支 AI 战队。第一屏回答「现在有没有事要我处理」。界面是仪表台：面板是中性石墨，接缝是发丝线，只有一盏信号蓝，席位状态用灯语（颜色、形状、字）。</p>
+  <div class="grid2">
+    <div class="well">
+      <div class="cap">四条原则</div>
+      <ul class="plain">
+        <li>内容优先：靠明度台阶和发丝线分区，不靠卡片和色块。</li>
+        <li>一个信号色：强调色只管选中、主操作、焦点、进行中。</li>
+        <li>字有级：12 / 14 / 16 / 20 / 24 / 28，固定值，没有零头。</li>
+        <li>状态不靠闪：灯是静态的，「活着」用新鲜度表示。</li>
+      </ul>
+    </div>
+    <div class="well">
+      <div class="cap">签名</div>
+      <p><svg class="mark" aria-hidden="true" style="display:inline-block;vertical-align:-4px"><use href="#mark"/></svg> 品牌标同时是「进行中」的席位灯：静态实心菱形，强调色。整套界面只有这一处是产品独有的形状。</p>
+    </div>
+  </div>
+  <h3>现状 → 方案</h3>
+  <table>
+    <thead><tr><th>现状</th><th>方案</th><th>为什么</th></tr></thead>
+    <tbody>
+      <tr><td>蓝紫色调的底（#10121a / #1f2335）</td><td>中性石墨四级明度（色相 265，彩度 ≤ 0.008）</td><td>底不带色相，内容和状态才显眼</td></tr>
+      <tr><td>两个强调色：蓝 #7aa2f7、紫 #bb9af7</td><td>只留蓝；紫色提问气泡改成「需要你」提示条</td><td>第二个强调色会稀释「选中／进行中」的含义</td></tr>
+      <tr><td>次要文字 #565f89，对底 2.5–3.0:1</td><td>两级次要文字，最低 4.5:1</td><td>原来的灰字在面板上几乎读不出</td></tr>
+      <tr><td>17 种字号，10–11 px 用了 36 处</td><td>6 级字号，最小 12 px</td><td>工具架的 10 px 字在 1080p 上是噪声</td></tr>
+      <tr><td>10 种圆角值、5 种投影、40 多个一次性颜色</td><td>3 个圆角 + 胶囊；深色无投影；颜色只从令牌取</td><td>每个值只有一个来源，才能整套换肤</td></tr>
+      <tr><td>表情符号当图标（界面里 140 处）</td><td>一套线性图标（Lucide，1.5 px 描边）</td><td>表情在各家系统里长得不一样，线性图标才成体系</td></tr>
+      <tr><td>状态点闪烁（pulse）</td><td>灯静态 + 形状 + 字 + 新鲜度</td><td>闪烁不传达信息，只制造注意力噪声</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="color" aria-labelledby="h-color">
+  <h2 id="h-color">色彩</h2>
+  <p class="lead">中性色加一个强调色。深色是默认，浅色是同一套变量名的对应值，不是反相。右上角切换主题看两套。</p>
+  <h3>表面四级</h3>
+  <div class="well">
+    <div class="surfaces">
+      <div style="background:var(--color-bg-sunken)">bg-sunken<br>顶栏 · 左栏 · 输入框 · 终端</div>
+      <div style="background:var(--color-bg)">bg<br>画布</div>
+      <div style="background:var(--color-bg-raised)">bg-raised<br>面板 · 席位气泡</div>
+      <div style="background:var(--color-bg-overlay)">bg-overlay<br>菜单 · 用户气泡</div>
+    </div>
+  </div>
+  <h3>令牌</h3>
+  <div class="well"><div class="swatches" id="swatches"></div></div>
+  <h3>状态与提示条</h3>
+  <div class="well">
+    <div class="row" style="margin-bottom:16px">
+      <span class="status"><svg class="lamp needs" aria-hidden="true"><use href="#lamp-needs"/></svg>需要你</span>
+      <span class="status"><svg class="lamp blocked" aria-hidden="true"><use href="#lamp-blocked"/></svg>卡住</span>
+      <span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>进行中</span>
+      <span class="status"><svg class="lamp idle" aria-hidden="true"><use href="#lamp-idle"/></svg>空闲</span>
+      <span class="status"><svg class="lamp done" aria-hidden="true"><use href="#lamp-done"/></svg>已完结</span>
+      <span class="status"><svg class="lamp off" aria-hidden="true"><use href="#lamp-off"/></svg>未连接</span>
+    </div>
+    <div class="grid2">
+      <div class="notice ok"><i data-ic="check"></i><div><div class="nt">已完成</div><p>（提示文本）</p></div></div>
+      <div class="notice warn"><i data-ic="triangle-alert"></i><div><div class="nt">需要你</div><p>（提示文本）</p></div></div>
+      <div class="notice err"><i data-ic="octagon"></i><div><div class="nt">出错</div><p>（原因与怎么修）</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="type" aria-labelledby="h-type">
+  <h2 id="h-type">字体</h2>
+  <p class="lead">一个无衬线体，字重只用 400 / 500 / 600；等宽只给终端、日志、会话 ID、路径。要比较的数字用等宽数字，不用等宽字体。</p>
+  <div class="well">
+    <div class="typerow"><div class="spec">display · 28 / 600 / 1.15</div><div style="font:var(--type-display);text-wrap:balance">一个网页，开一支 AI 战队</div></div>
+    <div class="typerow"><div class="spec">heading · 20 / 600 / 1.25</div><div style="font:var(--type-heading)">设置面板标题</div></div>
+    <div class="typerow"><div class="spec">title · 16 / 600 / 1.3</div><div style="font:var(--type-title)">席位 A</div></div>
+    <div class="typerow"><div class="spec">prose · 16 / 400 / 1.6</div><div style="font:var(--type-prose)">对话气泡里的正文，要能读长文；每行约 40–46 个汉字。</div></div>
+    <div class="typerow"><div class="spec">body · 14 / 400 / 1.5</div><div style="font:var(--type-body)">席位行、输入框、设置项 <span class="tnum">12,345</span></div></div>
+    <div class="typerow"><div class="spec">action · 14 / 500 / 1.3</div><div style="font:var(--type-action)">发送　历史　清屏</div></div>
+    <div class="typerow"><div class="spec">label · 12 / 500 / 1.3</div><div style="font:var(--type-label)">队长 · 3 秒前 · 需要你</div></div>
+    <div class="typerow"><div class="spec">metric · 24 / 600 / 1.1</div><div style="font:var(--type-metric)" class="tnum">92%</div></div>
+    <div class="typerow"><div class="spec">mono · 13 / 400 / 1.5</div><div style="font:var(--type-mono)">a1b2…c3d4　/share/download/…</div></div>
+  </div>
+</section>
+
+<section id="scale" aria-labelledby="h-scale">
+  <h2 id="h-scale">间距 · 圆角 · 层级 · 动效</h2>
+  <div class="grid2">
+    <div class="well"><div class="cap">间距：4 px 的倍数</div><div id="spacing"></div></div>
+    <div class="well">
+      <div class="cap">圆角：三个加胶囊</div>
+      <div class="radii" id="radii"></div>
+      <div class="cap" style="margin-top:24px">层级：固定的 z 标尺</div>
+      <div id="zindex" class="note"></div>
+      <div class="cap" style="margin-top:24px">动效：只动透明度和位移</div>
+      <div id="motion" class="note"></div>
+    </div>
+  </div>
+</section>
+
+<section id="icon" aria-labelledby="h-icon">
+  <h2 id="h-icon">图标</h2>
+  <p class="lead">Lucide 线性图标，1.5 px 描边；界面里 20 px，行内 16 px，触屏 24 px。界面不用表情符号，表情只出现在对话内容里。</p>
+  <div class="well"><div class="icons" id="icons"></div></div>
+</section>
+
+<section id="comp" aria-labelledby="h-comp">
+  <h2 id="h-comp">组件</h2>
+  <p class="lead">下面每个控件都列出默认、悬停、焦点、按下、禁用、加载；不适用的状态不画。样例里的文字都是占位。</p>
+
+  <h3>按钮</h3>
+  <div class="well">
+    <div class="cap">四种</div>
+    <div class="row" style="margin-bottom:20px">
+      <button type="button" class="btn primary">发送</button>
+      <button type="button" class="btn secondary">允许</button>
+      <button type="button" class="btn ghost"><i data-ic="history"></i>历史</button>
+      <button type="button" class="btn danger">重启席位</button>
+      <button type="button" class="btn ghost icon" aria-label="设置"><i data-ic="settings"></i></button>
+    </div>
+    <div class="cap">状态（悬停、焦点、按下为静态示意）</div>
+    <div class="row" style="margin-bottom:20px">
+      <button type="button" class="btn secondary">默认</button>
+      <button type="button" class="btn secondary is-hover">悬停</button>
+      <button type="button" class="btn secondary is-focus">焦点</button>
+      <button type="button" class="btn secondary is-active">按下</button>
+      <button type="button" class="btn secondary" disabled>禁用</button>
+      <button type="button" class="btn secondary" disabled><i data-ic="refresh-cw"></i>加载中</button>
+      <button type="button" class="btn primary is-hover">主按钮悬停</button>
+    </div>
+    <div class="cap">尺寸：28 工具架 / 32 默认 / 44 触屏</div>
+    <div class="row">
+      <button type="button" class="btn secondary sm">28</button>
+      <button type="button" class="btn secondary">32</button>
+      <button type="button" class="btn secondary lg">44</button>
+      <button type="button" class="btn ghost icon sm" aria-label="更多"><i data-ic="more-horizontal"></i></button>
+      <button type="button" class="btn ghost icon" aria-label="更多"><i data-ic="more-horizontal"></i></button>
+      <button type="button" class="btn ghost icon lg" aria-label="更多"><i data-ic="more-horizontal"></i></button>
+    </div>
+  </div>
+
+  <h3>分段、输入、开关、胶囊</h3>
+  <div class="well">
+    <div class="row" style="margin-bottom:16px">
+      <div class="seg" role="group" aria-label="视图（样例）"><button type="button" aria-pressed="true"><i data-ic="message-square"></i>对话</button><button type="button" aria-pressed="false"><i data-ic="layout-panel-left"></i>分屏</button><button type="button" aria-pressed="false"><i data-ic="terminal"></i>终端</button></div>
+      <input class="input" type="text" placeholder="（占位文本）" aria-label="文本输入样例">
+      <select class="input" aria-label="选择样例"><option>选项一</option><option>选项二</option></select>
+      <button type="button" class="switch" role="switch" aria-checked="false" aria-label="开关（关）"></button>
+      <button type="button" class="switch" role="switch" aria-checked="true" aria-label="开关（开）"></button>
+      <button type="button" class="chip">快捷指令</button>
+      <button type="button" class="chip"><i data-ic="paperclip" data-size="sm"></i>附件</button>
+    </div>
+    <div class="row" style="align-items:flex-start">
+      <div><input class="input" type="text" value="（输入值）" aria-invalid="true" aria-describedby="err1" aria-label="出错输入样例"><p class="field-err" id="err1">（出错原因和怎么修）</p></div>
+      <textarea class="input" rows="2" placeholder="（多行输入）" aria-label="多行输入样例"></textarea>
+    </div>
+  </div>
+
+  <h3>席位行与席位灯</h3>
+  <div class="well">
+    <div class="rail-h">战队</div>
+    <div class="seat" aria-current="true"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg><span class="av">A</span><span class="nm">席位 A</span><span class="role">队长</span><span class="fresh tnum">3 秒前</span></div>
+    <div class="seat"><svg class="lamp needs" aria-hidden="true"><use href="#lamp-needs"/></svg><span class="av">B</span><span class="nm">席位 B</span><span class="badge-warn">需要你</span><span class="fresh tnum">1 分钟前</span></div>
+    <div class="seat"><svg class="lamp blocked" aria-hidden="true"><use href="#lamp-blocked"/></svg><span class="av">C</span><span class="nm">席位 C</span><span class="role">footman</span><span class="fresh tnum">12 秒前</span></div>
+    <div class="seat"><svg class="lamp idle" aria-hidden="true"><use href="#lamp-idle"/></svg><span class="av">D</span><span class="nm">席位名称很长很长很长很长很长很长</span><span class="role">footman</span><span class="fresh tnum">2 小时前</span></div>
+    <div class="seat"><svg class="lamp done" aria-hidden="true"><use href="#lamp-done"/></svg><span class="av">E</span><span class="nm">席位 E</span><span class="role">footman</span><span class="fresh tnum">5 分钟前</span></div>
+    <div class="seat"><svg class="lamp off" aria-hidden="true"><use href="#lamp-off"/></svg><span class="av">F</span><span class="nm">席位 F</span><span class="role">footman</span><span class="fresh tnum">3 天前</span></div>
+  </div>
+
+  <h3>页签、席位条、上下文刻度</h3>
+  <div class="well" style="padding:0;overflow:hidden">
+    <div class="tabs" role="tablist" aria-label="页签样例"><button type="button" role="tab" aria-selected="true">页签一</button><button type="button" role="tab" aria-selected="false">页签二</button><button type="button" role="tab" aria-selected="false">页签三</button></div>
+    <div class="seatbar">
+      <span class="name">席位 A</span>
+      <span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>进行中</span>
+      <span class="sp"></span>
+      <label class="lbl" for="s-model">模型</label><select class="input" id="s-model"><option>模型一</option><option>模型二</option></select>
+      <label class="lbl" for="s-effort">思考</label><select class="input" id="s-effort"><option>max</option><option>high</option></select>
+      <span class="ctxnum tnum">38%</span>
+      <span class="sid" title="点一下复制完整会话 ID">a1b2…c3d4</span>
+      <button type="button" class="btn ghost sm"><i data-ic="history"></i>历史</button>
+      <button type="button" class="btn ghost sm"><i data-ic="square-pen"></i>清屏</button>
+      <button type="button" class="btn ghost icon sm" aria-label="更多"><i data-ic="more-horizontal"></i></button>
+    </div>
+    <div class="ctxline" role="img" aria-label="上下文占用 38%"><i style="width:38%"></i></div>
+    <div class="seatbar">
+      <span class="name">席位 B</span>
+      <span class="status"><svg class="lamp idle" aria-hidden="true"><use href="#lamp-idle"/></svg>空闲</span>
+      <span class="sp"></span>
+      <span class="ctxnum tnum">92%</span>
+      <span class="sid">e5f6…7890</span>
+    </div>
+    <div class="ctxline err" role="img" aria-label="上下文占用 92%"><i style="width:92%"></i></div>
+  </div>
+
+  <h3>对话</h3>
+  <div class="well" style="padding:0">
+    <div class="chat">
+      <div class="sys">（系统提示文本）· 12:03</div>
+      <div class="msg user"><div class="who">你 · 12:04</div><div class="bubble">（用户消息文本）</div></div>
+      <div class="msg"><div class="who">席位 A · 12:04</div><div class="bubble">（席位回复文本）\n（第二行）</div></div>
+      <div class="tool"><i data-ic="wrench" data-size="sm"></i><span>tool_name</span><span class="sp"></span><span class="tnum">1.2 s</span><i data-ic="chevron-down" data-size="sm"></i></div>
+      <div class="notice warn"><svg class="lamp needs" aria-hidden="true" style="margin-top:4px"><use href="#lamp-needs"/></svg><div><div class="nt">需要你</div><p>（席位提问文本）</p><div class="acts"><button type="button" class="btn secondary sm">允许</button><button type="button" class="btn ghost sm">拒绝</button></div></div></div>
+      <div class="msg"><div class="who">席位 A · 12:05</div><div class="bubble pending">（待发文本）</div></div>
+    </div>
+  </div>
+
+  <h3>浮层</h3>
+  <div class="grid2">
+    <div class="well">
+      <div class="cap">菜单</div>
+      <div class="menu">
+        <button type="button"><i data-ic="square-pen"></i>新对话</button>
+        <button type="button"><i data-ic="history"></i>历史会话</button>
+        <button type="button"><i data-ic="search"></i>命令面板<span class="kbd">⌘ K</span></button>
+        <div class="sep"></div>
+        <button type="button"><i data-ic="rotate-ccw"></i>重启席位</button>
+        <button type="button" style="color:var(--color-status-err)"><i data-ic="x"></i>关闭席位</button>
+      </div>
+    </div>
+    <div class="well">
+      <div class="cap">命令面板</div>
+      <div class="palette">
+        <input type="text" placeholder="（搜索：席位、动作、视图）" aria-label="命令面板样例">
+        <div class="menu">
+          <button type="button"><i data-ic="message-square"></i>跳到席位 A<span class="kbd">↵</span></button>
+          <button type="button"><i data-ic="square-pen"></i>清屏<span class="kbd">⌘ ↵</span></button>
+          <button type="button"><i data-ic="terminal"></i>切到终端</button>
+          <button type="button"><i data-ic="users"></i>扩编 footman</button>
+        </div>
+      </div>
+    </div>
+    <div class="well">
+      <div class="cap">对话框：只留给不可逆动作</div>
+      <div class="dialog" role="alertdialog" aria-labelledby="dlg-t" aria-describedby="dlg-d">
+        <h3 id="dlg-t" style="margin:0">重启席位 A？</h3>
+        <p id="dlg-d">（后果一句话：未保存的草稿会丢）</p>
+        <div class="row"><button type="button" class="btn ghost">取消</button><button type="button" class="btn danger">重启席位</button></div>
+      </div>
+    </div>
+    <div class="well">
+      <div class="cap">提示条（toast）：只带被动确认</div>
+      <div class="toast"><i data-ic="check" data-size="sm"></i>已发送<button type="button" class="btn ghost sm">撤销</button></div>
+    </div>
+  </div>
+
+  <h3>空、加载、出错、陈旧</h3>
+  <div class="grid2">
+    <div class="well">
+      <div class="cap">空：说为什么，给一个动作</div>
+      <div class="empty"><p>（为什么是空的）</p><button type="button" class="btn secondary">（下一个动作）</button></div>
+    </div>
+    <div class="well">
+      <div class="cap">加载：和最终布局同形的骨架</div>
+      <div style="display:grid;gap:10px">
+        <div class="sk" style="width:32%"></div>
+        <div class="sk" style="width:78%"></div>
+        <div class="sk" style="width:64%"></div>
+        <div class="sk" style="width:71%"></div>
+      </div>
+    </div>
+    <div class="well">
+      <div class="cap">出错：写在触发处旁边</div>
+      <div class="notice err"><i data-ic="octagon"></i><div><div class="nt">（出错标题）</div><p>（原因和怎么修）</p><div class="acts"><button type="button" class="btn secondary sm">重试</button></div></div></div>
+    </div>
+    <div class="well">
+      <div class="cap">陈旧：缓存不装成实时</div>
+      <div class="notice warn"><i data-ic="triangle-alert"></i><div><div class="nt">未连接</div><p>（显示的是缓存，时间见每行的Fresh度）</p></div></div>
+    </div>
+  </div>
+
+  <h3>设置面板与抽屉</h3>
+  <div class="grid2">
+    <div class="well" style="padding:0">
+      <div class="sheet">
+        <nav aria-label="设置类目（样例）"><button type="button" aria-selected="true">外观</button><button type="button" aria-selected="false">伙伴</button><button type="button" aria-selected="false">AI 接入</button><button type="button" aria-selected="false">功能</button><button type="button" aria-selected="false">关于</button></nav>
+        <div class="pane">
+          <div class="rowitem"><div class="txt">主题<small>跟随系统、深色或浅色</small></div><div class="seg" role="group" aria-label="主题（样例）"><button type="button" aria-pressed="false">系统</button><button type="button" aria-pressed="true">深色</button><button type="button" aria-pressed="false">浅色</button></div></div>
+          <div class="rowitem"><div class="txt">紧凑工具架<small>专业模式下工具架用 28 px 控件</small></div><button type="button" class="switch" role="switch" aria-checked="true" aria-label="紧凑工具架"></button></div>
+          <div class="rowitem"><div class="txt">显示上下文占用<small>席位条里显示百分比和刻度线</small></div><button type="button" class="switch" role="switch" aria-checked="true" aria-label="显示上下文占用"></button></div>
+        </div>
+      </div>
+    </div>
+    <div class="well" style="padding:0">
+      <div class="drawer">
+        <div class="head"><i data-ic="puzzle"></i><b>（抽屉标题）</b><span class="sp"></span><button type="button" class="btn ghost icon" aria-label="收起"><i data-ic="x"></i></button></div>
+        <div class="body">
+          <div class="rowitem"><div class="txt">（条目一）<small>（一行说明）</small></div><button type="button" class="btn secondary sm">打开</button></div>
+          <div class="rowitem"><div class="txt">（条目二）<small>（一行说明）</small></div><button type="button" class="btn secondary sm">打开</button></div>
+          <div class="rowitem"><div class="txt">（条目三）<small>（一行说明）</small></div><button type="button" class="btn secondary sm">打开</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="app" aria-labelledby="h-app">
+  <h2 id="h-app">整屏样机</h2>
+  <p class="lead">整个界面按这套令牌拼出来：顶栏一行、左栏席位树、舞台（页签、席位条、上下文刻度、对话、输入区）。文字都是占位。</p>
+  <h3>桌面 · 对话</h3>
+  <div class="frame">
+    <div class="app">
+      <div class="app-top">
+        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <b>Tao 工作台</b>
+        <div class="seg" role="group" aria-label="视图"><button type="button" aria-pressed="true"><i data-ic="message-square"></i>对话</button><button type="button" aria-pressed="false"><i data-ic="layout-panel-left"></i>分屏</button><button type="button" aria-pressed="false"><i data-ic="terminal"></i>终端</button></div>
+        <span class="sp"></span>
+        <span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>已连接</span>
+        <button type="button" class="btn ghost sm"><i data-ic="gauge"></i>AI 已接入</button>
+        <button type="button" class="btn ghost sm"><i data-ic="wrench"></i>工具</button>
+        <button type="button" class="btn ghost icon" aria-label="设置"><i data-ic="settings"></i></button>
+      </div>
+      <div class="app-body">
+        <aside class="app-rail" aria-label="席位树（样例）">
+          <div class="rail-h">战队</div>
+          <div class="seat" aria-current="true"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg><span class="av">A</span><span class="nm">席位 A</span><span class="role">队长</span><span class="fresh tnum">3 秒前</span></div>
+          <div class="seat"><svg class="lamp needs" aria-hidden="true"><use href="#lamp-needs"/></svg><span class="av">B</span><span class="nm">席位 B</span><span class="badge-warn">需要你</span><span class="fresh tnum">1 分钟前</span></div>
+          <div class="seat"><svg class="lamp idle" aria-hidden="true"><use href="#lamp-idle"/></svg><span class="av">C</span><span class="nm">席位 C</span><span class="role">队长</span><span class="fresh tnum">2 小时前</span></div>
+          <div class="rail-h">footman</div>
+          <div class="seat"><svg class="lamp done" aria-hidden="true"><use href="#lamp-done"/></svg><span class="av">1</span><span class="nm">footman 1</span><span class="role">执行</span><span class="fresh tnum">5 分钟前</span></div>
+          <div class="seat"><svg class="lamp blocked" aria-hidden="true"><use href="#lamp-blocked"/></svg><span class="av">2</span><span class="nm">footman 2</span><span class="role">执行</span><span class="fresh tnum">12 秒前</span></div>
+          <div class="seat"><svg class="lamp idle" aria-hidden="true"><use href="#lamp-idle"/></svg><span class="av">3</span><span class="nm">footman 3</span><span class="role">执行</span><span class="fresh tnum">4 分钟前</span></div>
+          <div style="padding:8px"><button type="button" class="btn ghost sm"><i data-ic="plus"></i>拉起席位</button></div>
+        </aside>
+        <main class="app-stage">
+          <div class="tabs" role="tablist" aria-label="页签"><button type="button" role="tab" aria-selected="true">席位 A</button><button type="button" role="tab" aria-selected="false">群聊</button></div>
+          <div class="seatbar">
+            <span class="name">席位 A</span>
+            <span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>进行中</span>
+            <span class="sp"></span>
+            <label class="lbl" for="a-model">模型</label><select class="input" id="a-model"><option>模型一</option><option>模型二</option></select>
+            <label class="lbl" for="a-effort">思考</label><select class="input" id="a-effort"><option>max</option><option>high</option></select>
+            <span class="ctxnum tnum">38%</span>
+            <span class="sid" title="点一下复制完整会话 ID">a1b2…c3d4</span>
+            <button type="button" class="btn ghost sm"><i data-ic="history"></i>历史</button>
+            <button type="button" class="btn ghost sm"><i data-ic="square-pen"></i>清屏</button>
+            <button type="button" class="btn ghost icon sm" aria-label="更多"><i data-ic="more-horizontal"></i></button>
+          </div>
+          <div class="ctxline" role="img" aria-label="上下文占用 38%"><i style="width:38%"></i></div>
+          <div class="app-scroll">
+            <div class="chat">
+              <div class="sys">（系统提示文本）· 12:03</div>
+              <div class="msg user"><div class="who">你 · 12:04</div><div class="bubble">（用户消息文本）</div></div>
+              <div class="msg"><div class="who">席位 A · 12:04</div><div class="bubble">（席位回复文本）</div></div>
+              <div class="tool"><i data-ic="wrench" data-size="sm"></i><span>tool_name</span><span class="sp"></span><span class="tnum">1.2 s</span><i data-ic="chevron-down" data-size="sm"></i></div>
+              <div class="msg"><div class="who">席位 A · 12:05</div><div class="bubble">（席位回复文本，可多行）\n（第二行）\n（第三行）</div></div>
+              <div class="notice warn"><svg class="lamp needs" aria-hidden="true" style="margin-top:4px"><use href="#lamp-needs"/></svg><div><div class="nt">需要你</div><p>（席位提问文本）</p><div class="acts"><button type="button" class="btn secondary sm">允许</button><button type="button" class="btn ghost sm">拒绝</button></div></div></div>
+            </div>
+          </div>
+          <div class="composer">
+            <div class="row"><button type="button" class="chip">快捷指令一</button><button type="button" class="chip">快捷指令二</button><button type="button" class="chip">快捷指令三</button></div>
+            <div class="row"><button type="button" class="btn ghost icon" aria-label="添加附件"><i data-ic="paperclip"></i></button><textarea class="input" rows="1" placeholder="（输入文本）" aria-label="输入消息"></textarea><button type="button" class="btn primary"><i data-ic="send"></i>发送</button></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <h3>桌面 · 终端</h3>
+  <div class="frame">
+    <div class="app" style="height:360px">
+      <div class="app-top">
+        <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+        <b>Tao 工作台</b>
+        <div class="seg" role="group" aria-label="视图"><button type="button" aria-pressed="false"><i data-ic="message-square"></i>对话</button><button type="button" aria-pressed="false"><i data-ic="layout-panel-left"></i>分屏</button><button type="button" aria-pressed="true"><i data-ic="terminal"></i>终端</button></div>
+        <span class="sp"></span>
+        <span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>已连接</span>
+        <button type="button" class="btn ghost icon" aria-label="设置"><i data-ic="settings"></i></button>
+      </div>
+      <div class="app-body">
+        <aside class="app-rail" aria-label="席位树（样例）">
+          <div class="rail-h">战队</div>
+          <div class="seat"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg><span class="av">A</span><span class="nm">席位 A</span><span class="role">队长</span><span class="fresh tnum">3 秒前</span></div>
+          <div class="seat" aria-current="true"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg><span class="av">1</span><span class="nm">footman 1</span><span class="role">执行</span><span class="fresh tnum">5 秒前</span></div>
+          <div class="seat"><svg class="lamp idle" aria-hidden="true"><use href="#lamp-idle"/></svg><span class="av">2</span><span class="nm">footman 2</span><span class="role">执行</span><span class="fresh tnum">4 分钟前</span></div>
+        </aside>
+        <main class="app-stage">
+          <div class="seatbar">
+            <span class="name">footman 1</span>
+            <span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>进行中</span>
+            <span class="sp"></span>
+            <span class="ctxnum tnum">61%</span>
+            <span class="sid">b2c3…d4e5</span>
+            <button type="button" class="btn ghost sm"><i data-ic="square"></i>停止</button>
+          </div>
+          <div class="ctxline" role="img" aria-label="上下文占用 61%"><i style="width:61%"></i></div>
+          <div class="term" aria-label="终端样例"><span style="color:var(--ansi-green)">$</span> <span style="color:var(--ansi-bright-white)">command --flag value</span>
+<span style="color:var(--ansi-bright-black)">（输出行）</span>
+<span style="color:var(--ansi-yellow)">（提示行）</span> <span style="color:var(--ansi-cyan)">path/to/file</span>
+<span style="color:var(--ansi-red)">（出错行）</span> <span style="color:var(--ansi-bright-red)">exit 1</span>
+<span style="color:var(--ansi-green)">$</span> <span style="color:var(--ansi-bright-white)">▌</span></div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <h3>手机 · 席位列表与对话</h3>
+  <div class="phones">
+    <div class="phone" aria-label="手机样机：席位列表">
+      <div class="ph-top"><span class="name">战队</span><span class="sp"></span><span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>已连接</span></div>
+      <div class="ph-body" style="display:block">
+        <div class="rail-h">需要你</div>
+        <div class="seat"><svg class="lamp needs" aria-hidden="true"><use href="#lamp-needs"/></svg><span class="av">B</span><span class="nm">席位 B</span><span class="badge-warn">需要你</span><span class="fresh tnum">1 分钟前</span></div>
+        <div class="rail-h">全部席位</div>
+        <div class="seat"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg><span class="av">A</span><span class="nm">席位 A</span><span class="role">队长</span><span class="fresh tnum">3 秒前</span></div>
+        <div class="seat"><svg class="lamp blocked" aria-hidden="true"><use href="#lamp-blocked"/></svg><span class="av">2</span><span class="nm">footman 2</span><span class="role">执行</span><span class="fresh tnum">12 秒前</span></div>
+        <div class="seat"><svg class="lamp idle" aria-hidden="true"><use href="#lamp-idle"/></svg><span class="av">C</span><span class="nm">席位 C</span><span class="role">队长</span><span class="fresh tnum">2 小时前</span></div>
+        <div class="seat"><svg class="lamp done" aria-hidden="true"><use href="#lamp-done"/></svg><span class="av">1</span><span class="nm">footman 1</span><span class="role">执行</span><span class="fresh tnum">5 分钟前</span></div>
+      </div>
+    </div>
+    <div class="phone" aria-label="手机样机：对话">
+      <div class="ph-top"><button type="button" class="btn ghost icon" aria-label="返回"><i data-ic="chevron-right" data-size="lg" data-flip="1"></i></button><span class="name">席位 A</span><span class="status"><svg class="lamp working" aria-hidden="true"><use href="#lamp-working"/></svg>进行中</span><span class="sp"></span><button type="button" class="btn ghost icon" aria-label="更多"><i data-ic="more-horizontal"></i></button></div>
+      <div class="ph-body">
+        <div class="chat">
+          <div class="sys">（系统提示文本）· 12:03</div>
+          <div class="msg user"><div class="who">你 · 12:04</div><div class="bubble">（用户消息文本）</div></div>
+          <div class="msg"><div class="who">席位 A · 12:04</div><div class="bubble">（席位回复文本）</div></div>
+          <div class="notice warn"><svg class="lamp needs" aria-hidden="true" style="margin-top:4px"><use href="#lamp-needs"/></svg><div><div class="nt">需要你</div><p>（席位提问文本）</p><div class="acts"><button type="button" class="btn secondary sm">允许</button><button type="button" class="btn ghost sm">拒绝</button></div></div></div>
+        </div>
+      </div>
+      <div class="composer">
+        <div class="row"><button type="button" class="btn ghost icon" aria-label="添加附件"><i data-ic="paperclip"></i></button><textarea class="input" rows="1" placeholder="（输入文本）" aria-label="输入消息"></textarea><button type="button" class="btn primary"><i data-ic="send"></i>发送</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="io" aria-labelledby="h-io">
+  <h2 id="h-io">导出 · 导入</h2>
+  <p class="lead">这份文档自带令牌。导出得到两个文件：`tokens.json`（Design Tokens 社区格式，给设计工具和代码生成用）和 `tokens.css`（CSS 变量，深色默认、浅色跟随系统）。导入一个 `tokens.json`，本页所有样例会按新值刷新，可以直接试另一套强调色。</p>
+  <div class="well">
+    <div class="io">
+      <button type="button" class="btn primary" id="exp-json">导出 tokens.json</button>
+      <button type="button" class="btn secondary" id="exp-css">导出 tokens.css</button>
+      <button type="button" class="btn secondary" id="copy-css">复制 tokens.css</button>
+      <label class="btn secondary" for="imp-file" id="imp-label" role="button" tabindex="0">导入 tokens.json…</label>
+      <input type="file" id="imp-file" accept="application/json,.json" hidden>
+      <button type="button" class="btn ghost" id="reset">恢复默认</button>
+    </div>
+    <p class="io-status" id="io-status" role="status" aria-live="polite"></p>
+    <pre id="css-preview" aria-label="tokens.css 预览"></pre>
+  </div>
+  <p class="note">真源是同目录的 `DESIGN.md`；`tokens.json`、`tokens.css` 和本页都由 `build.py` 从它生成。改风格先改 `DESIGN.md`，再重新生成。</p>
+</section>
+</main>
+</div>
+
+<script type="application/json" id="tokens-json">{"$description": "Tao 工作台 风格方案「仪表台」的令牌；由 DESIGN.md 生成，深色为默认。", "color": {"dark": {"bg": {"$type": "color", "$value": "#151619", "$description": "画布：对话区、舞台底", "$extensions": {"oklch": "oklch(0.200 0.006 265)"}}, "bg-sunken": {"$type": "color", "$value": "#0f1013", "$description": "下沉一级：顶栏、左栏、输入框、终端", "$extensions": {"oklch": "oklch(0.172 0.006 265)"}}, "bg-raised": {"$type": "color", "$value": "#1f2024", "$description": "抬一级：面板、席位气泡、抽屉", "$extensions": {"oklch": "oklch(0.245 0.007 265)"}}, "bg-overlay": {"$type": "color", "$value": "#27292d", "$description": "再抬一级：菜单、命令面板、用户气泡", "$extensions": {"oklch": "oklch(0.280 0.008 265)"}}, "fg": {"$type": "color", "$value": "#e7e9ee", "$description": "正文", "$extensions": {"oklch": "oklch(0.935 0.006 265)"}}, "fg-muted": {"$type": "color", "$value": "#abaeb4", "$description": "次要文字", "$extensions": {"oklch": "oklch(0.750 0.010 265)"}}, "fg-subtle": {"$type": "color", "$value": "#8c8f97", "$description": "第三级：时间戳、占位、禁用", "$extensions": {"oklch": "oklch(0.650 0.012 265)"}}, "border": {"$type": "color", "$value": "#313337", "$description": "结构发丝线", "$extensions": {"oklch": "oklch(0.320 0.008 265)"}}, "border-strong": {"$type": "color", "$value": "#656970", "$description": "控件边界", "$extensions": {"oklch": "oklch(0.520 0.012 265)"}}, "accent": {"$type": "color", "$value": "#78aef2", "$description": "信号蓝：选中、主操作、焦点、进行中", "$extensions": {"oklch": "oklch(0.740 0.115 255)"}}, "accent-soft": {"$type": "color", "$value": "#1c2f46", "$description": "选中底色", "$extensions": {"oklch": "oklch(0.300 0.050 255)"}}, "on-accent": {"$type": "color", "$value": "#151619", "$description": "强调色上的字", "$extensions": {"oklch": "oklch(0.200 0.006 265)"}}, "status-ok": {"$type": "color", "$value": "#79c289", "$description": "已完结", "$extensions": {"oklch": "oklch(0.750 0.110 150)"}}, "status-warn": {"$type": "color", "$value": "#e6b55d", "$description": "需要你", "$extensions": {"oklch": "oklch(0.800 0.120 80)"}}, "status-err": {"$type": "color", "$value": "#ed756e", "$description": "卡住／出错", "$extensions": {"oklch": "oklch(0.700 0.150 25)"}}, "status-ok-soft": {"$type": "color", "$value": "#172c1c", "$description": "提示条底（完成）", "$extensions": {"oklch": "oklch(0.270 0.040 150)"}}, "status-warn-soft": {"$type": "color", "$value": "#34260c", "$description": "提示条底（需要你）", "$extensions": {"oklch": "oklch(0.280 0.045 80)"}}, "status-err-soft": {"$type": "color", "$value": "#3a1d1b", "$description": "提示条底（出错）", "$extensions": {"oklch": "oklch(0.270 0.045 25)"}}, "primary": {"$type": "color", "$value": "#78aef2", "$description": "别名 → accent", "$extensions": {"oklch": "oklch(0.740 0.115 255)"}}, "status-info": {"$type": "color", "$value": "#78aef2", "$description": "别名 → accent", "$extensions": {"oklch": "oklch(0.740 0.115 255)"}}}, "light": {"bg": {"$type": "color", "$value": "#f5f7f9", "$description": "画布：对话区、舞台底", "$extensions": {"oklch": "oklch(0.975 0.004 255)"}}, "bg-sunken": {"$type": "color", "$value": "#eceff2", "$description": "下沉一级：顶栏、左栏、输入框、终端", "$extensions": {"oklch": "oklch(0.950 0.006 255)"}}, "bg-raised": {"$type": "color", "$value": "#ffffff", "$description": "抬一级：面板、席位气泡、抽屉", "$extensions": {"oklch": "oklch(1.000 0.000 0)"}}, "bg-overlay": {"$type": "color", "$value": "#ffffff", "$description": "再抬一级：菜单、命令面板、用户气泡", "$extensions": {"oklch": "oklch(1.000 0.000 0)"}}, "fg": {"$type": "color", "$value": "#1f2228", "$description": "正文", "$extensions": {"oklch": "oklch(0.250 0.012 265)"}}, "fg-muted": {"$type": "color", "$value": "#575b64", "$description": "次要文字", "$extensions": {"oklch": "oklch(0.470 0.015 265)"}}, "fg-subtle": {"$type": "color", "$value": "#676c75", "$description": "第三级：时间戳、占位、禁用", "$extensions": {"oklch": "oklch(0.530 0.015 265)"}}, "border": {"$type": "color", "$value": "#d7dbe0", "$description": "结构发丝线", "$extensions": {"oklch": "oklch(0.890 0.008 255)"}}, "border-strong": {"$type": "color", "$value": "#888c94", "$description": "控件边界", "$extensions": {"oklch": "oklch(0.640 0.012 265)"}}, "accent": {"$type": "color", "$value": "#1d5ab0", "$description": "信号蓝：选中、主操作、焦点、进行中", "$extensions": {"oklch": "oklch(0.480 0.150 258)"}}, "accent-soft": {"$type": "color", "$value": "#dbe9fc", "$description": "选中底色", "$extensions": {"oklch": "oklch(0.930 0.030 255)"}}, "on-accent": {"$type": "color", "$value": "#ffffff", "$description": "强调色上的字", "$extensions": {"oklch": "oklch(1.000 0.000 0)"}}, "status-ok": {"$type": "color", "$value": "#21763c", "$description": "已完结", "$extensions": {"oklch": "oklch(0.500 0.120 150)"}}, "status-warn": {"$type": "color", "$value": "#945000", "$description": "需要你", "$extensions": {"oklch": "oklch(0.500 0.130 65)"}}, "status-err": {"$type": "color", "$value": "#be3029", "$description": "卡住／出错", "$extensions": {"oklch": "oklch(0.530 0.180 28)"}}, "status-ok-soft": {"$type": "color", "$value": "#e3f6e6", "$description": "提示条底（完成）", "$extensions": {"oklch": "oklch(0.955 0.030 150)"}}, "status-warn-soft": {"$type": "color", "$value": "#fff1d6", "$description": "提示条底（需要你）", "$extensions": {"oklch": "oklch(0.965 0.040 80)"}}, "status-err-soft": {"$type": "color", "$value": "#ffe9e5", "$description": "提示条底（出错）", "$extensions": {"oklch": "oklch(0.955 0.030 28)"}}, "primary": {"$type": "color", "$value": "#1d5ab0", "$description": "别名 → accent", "$extensions": {"oklch": "oklch(0.480 0.150 258)"}}, "status-info": {"$type": "color", "$value": "#1d5ab0", "$description": "别名 → accent", "$extensions": {"oklch": "oklch(0.480 0.150 258)"}}}}, "typography": {"display": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "28px", "fontWeight": 600, "lineHeight": 1.15, "letterSpacing": "-0.01em"}}, "heading": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "20px", "fontWeight": 600, "lineHeight": 1.25}}, "title": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "16px", "fontWeight": 600, "lineHeight": 1.3}}, "prose": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "16px", "fontWeight": 400, "lineHeight": 1.6}}, "body": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "14px", "fontWeight": 400, "lineHeight": 1.5, "fontFeature": "'\"tnum\" 1'"}}, "action": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "14px", "fontWeight": 500, "lineHeight": 1.3}}, "label": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "12px", "fontWeight": 500, "lineHeight": 1.3}}, "metric": {"$type": "typography", "$value": {"fontFamily": "\"PingFang SC\", \"HarmonyOS Sans SC\", \"Noto Sans SC\", \"Microsoft YaHei\", system-ui, -apple-system, sans-serif", "fontSize": "24px", "fontWeight": 600, "lineHeight": 1.1, "fontFeature": "'\"tnum\" 1'"}}, "mono": {"$type": "typography", "$value": {"fontFamily": "ui-monospace, \"SF Mono\", \"JetBrains Mono\", Menlo, Consolas, \"Noto Sans Mono CJK SC\", monospace", "fontSize": "13px", "fontWeight": 400, "lineHeight": 1.5}}}, "radius": {"sm": {"$type": "dimension", "$value": "6px"}, "md": {"$type": "dimension", "$value": "10px"}, "lg": {"$type": "dimension", "$value": "14px"}, "full": {"$type": "dimension", "$value": "9999px"}}, "spacing": {"1": {"$type": "dimension", "$value": "4px"}, "2": {"$type": "dimension", "$value": "8px"}, "3": {"$type": "dimension", "$value": "12px"}, "4": {"$type": "dimension", "$value": "16px"}, "5": {"$type": "dimension", "$value": "20px"}, "6": {"$type": "dimension", "$value": "24px"}, "8": {"$type": "dimension", "$value": "32px"}, "10": {"$type": "dimension", "$value": "40px"}, "12": {"$type": "dimension", "$value": "48px"}, "16": {"$type": "dimension", "$value": "64px"}}, "zIndex": {"base": {"$type": "number", "$value": 0}, "sticky": {"$type": "number", "$value": 10}, "dropdown": {"$type": "number", "$value": 20}, "sheet": {"$type": "number", "$value": 30}, "dialog": {"$type": "number", "$value": 40}, "toast": {"$type": "number", "$value": 50}}, "motion": {"instant": {"$type": "duration", "$value": "0ms"}, "fast": {"$type": "duration", "$value": "120ms"}, "base": {"$type": "duration", "$value": "180ms"}, "slow": {"$type": "duration", "$value": "250ms"}, "sheet": {"$type": "duration", "$value": "400ms"}, "ease-out": {"$type": "cubicBezier", "$value": "cubic-bezier(0.23, 1, 0.32, 1)"}, "ease-move": {"$type": "cubicBezier", "$value": "cubic-bezier(0.77, 0, 0.175, 1)"}, "ease-sheet": {"$type": "cubicBezier", "$value": "cubic-bezier(0.32, 0.72, 0, 1)"}}, "ansi": {"dark": {"black": {"$type": "color", "$value": "#7c8190"}, "red": {"$type": "color", "$value": "#f7768e"}, "green": {"$type": "color", "$value": "#9ece6a"}, "yellow": {"$type": "color", "$value": "#e0af68"}, "blue": {"$type": "color", "$value": "#7aa2f7"}, "magenta": {"$type": "color", "$value": "#bb9af7"}, "cyan": {"$type": "color", "$value": "#7dcfff"}, "white": {"$type": "color", "$value": "#c0caf5"}, "bright-black": {"$type": "color", "$value": "#9aa0ad"}, "bright-red": {"$type": "color", "$value": "#ff8ea2"}, "bright-green": {"$type": "color", "$value": "#b9f27c"}, "bright-yellow": {"$type": "color", "$value": "#ffd77e"}, "bright-blue": {"$type": "color", "$value": "#9ab8ff"}, "bright-magenta": {"$type": "color", "$value": "#cfb1fe"}, "bright-cyan": {"$type": "color", "$value": "#a3dcff"}, "bright-white": {"$type": "color", "$value": "#e6ecff"}}, "light": {"black": {"$type": "color", "$value": "#2f333b"}, "red": {"$type": "color", "$value": "#b3261e"}, "green": {"$type": "color", "$value": "#1f7a3f"}, "yellow": {"$type": "color", "$value": "#8a5a00"}, "blue": {"$type": "color", "$value": "#1d5ab0"}, "magenta": {"$type": "color", "$value": "#6b3fa0"}, "cyan": {"$type": "color", "$value": "#0f6f8f"}, "white": {"$type": "color", "$value": "#5f646e"}, "bright-black": {"$type": "color", "$value": "#3a3f48"}, "bright-red": {"$type": "color", "$value": "#a81f1a"}, "bright-green": {"$type": "color", "$value": "#1c6f39"}, "bright-yellow": {"$type": "color", "$value": "#7d4d00"}, "bright-blue": {"$type": "color", "$value": "#1a4f9c"}, "bright-magenta": {"$type": "color", "$value": "#5e3590"}, "bright-cyan": {"$type": "color", "$value": "#0c607c"}, "bright-white": {"$type": "color", "$value": "#2f333b"}}}}</script>
+<script type="application/json" id="icons-json">{"archive": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/>", "arrow-up": "<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>", "bot": "<path d=\"M12 8V4H8\"/><rect x=\"4\" y=\"8\" width=\"16\" height=\"12\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "circle-help": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\"/><path d=\"M12 17h.01\"/>", "clipboard-list": "<rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6l4 2\"/>", "copy": "<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "corner-down-left": "<path d=\"M20 4v7a4 4 0 0 1-4 4H4\"/><path d=\"m9 10-5 5 5 5\"/>", "cpu": "<path d=\"M12 20v2\"/><path d=\"M12 2v2\"/><path d=\"M17 20v2\"/><path d=\"M17 2v2\"/><path d=\"M2 12h2\"/><path d=\"M2 17h2\"/><path d=\"M2 7h2\"/><path d=\"M20 12h2\"/><path d=\"M20 17h2\"/><path d=\"M20 7h2\"/><path d=\"M7 20v2\"/><path d=\"M7 2v2\"/><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\"/>", "crown": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>", "download": "<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>", "external-link": "<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>", "gauge": "<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>", "git-branch": "<path d=\"M15 6a9 9 0 0 0-9 9V3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\"/>", "layout-panel-left": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"18\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>", "link": "<path d=\"m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13\"/><path d=\"m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11\"/><path d=\"m9 15 6-6\"/>", "list-tree": "<path d=\"M8 5h13\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"M3 10a2 2 0 0 0 2 2h3\"/><path d=\"M3 5v12a2 2 0 0 0 2 2h3\"/>", "lock": "<rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "message-square": "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/>", "messages-square": "<path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\"/><path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\"/>", "monitor": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><line /><line />", "more-horizontal": "<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>", "octagon": "<path d=\"M2.586 16.726A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2h6.624a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586z\"/>", "panel-left": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M9 3v18\"/>", "paperclip": "<path d=\"m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>", "pin": "<path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "puzzle": "<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/>", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>", "search": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>", "square-pen": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/>", "square": "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>", "terminal": "<path d=\"M12 19h8\"/><path d=\"m4 17 6-6-6-6\"/>", "trash-2": "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>", "triangle-alert": "<path d=\"m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/>", "upload": "<path d=\"M12 3v12\"/><path d=\"m17 8-5-5-5 5\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/>", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\"/><circle cx=\"12\" cy=\"7\" r=\"4\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>", "wrench": "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>"}</script>
+<script type="application/json" id="rows-json">[{"name": "bg", "dark": "#151619", "light": "#f5f7f9", "desc": "画布：对话区、舞台底", "onBgDark": 1.0, "onBgLight": 1.0}, {"name": "bg-sunken", "dark": "#0f1013", "light": "#eceff2", "desc": "下沉一级：顶栏、左栏、输入框、终端", "onBgDark": 1.05, "onBgLight": 1.07}, {"name": "bg-raised", "dark": "#1f2024", "light": "#ffffff", "desc": "抬一级：面板、席位气泡、抽屉", "onBgDark": 1.11, "onBgLight": 1.07}, {"name": "bg-overlay", "dark": "#27292d", "light": "#ffffff", "desc": "再抬一级：菜单、命令面板、用户气泡", "onBgDark": 1.24, "onBgLight": 1.07}, {"name": "fg", "dark": "#e7e9ee", "light": "#1f2228", "desc": "正文", "onBgDark": 14.89, "onBgLight": 14.84}, {"name": "fg-muted", "dark": "#abaeb4", "light": "#575b64", "desc": "次要文字", "onBgDark": 8.14, "onBgLight": 6.34}, {"name": "fg-subtle", "dark": "#8c8f97", "light": "#676c75", "desc": "第三级：时间戳、占位、禁用", "onBgDark": 5.59, "onBgLight": 4.91}, {"name": "border", "dark": "#313337", "light": "#d7dbe0", "desc": "结构发丝线", "onBgDark": 1.43, "onBgLight": 1.3}, {"name": "border-strong", "dark": "#656970", "light": "#888c94", "desc": "控件边界", "onBgDark": 3.28, "onBgLight": 3.14}, {"name": "accent", "dark": "#78aef2", "light": "#1d5ab0", "desc": "信号蓝：选中、主操作、焦点、进行中", "onBgDark": 7.87, "onBgLight": 6.22}, {"name": "accent-soft", "dark": "#1c2f46", "light": "#dbe9fc", "desc": "选中底色", "onBgDark": 1.33, "onBgLight": 1.15}, {"name": "on-accent", "dark": "#151619", "light": "#ffffff", "desc": "强调色上的字", "onBgDark": 1.0, "onBgLight": 1.07}, {"name": "status-ok", "dark": "#79c289", "light": "#21763c", "desc": "已完结", "onBgDark": 8.52, "onBgLight": 5.25}, {"name": "status-warn", "dark": "#e6b55d", "light": "#945000", "desc": "需要你", "onBgDark": 9.59, "onBgLight": 5.74}, {"name": "status-err", "dark": "#ed756e", "light": "#be3029", "desc": "卡住／出错", "onBgDark": 6.35, "onBgLight": 5.37}, {"name": "status-ok-soft", "dark": "#172c1c", "light": "#e3f6e6", "desc": "提示条底（完成）", "onBgDark": 1.22, "onBgLight": 1.05}, {"name": "status-warn-soft", "dark": "#34260c", "light": "#fff1d6", "desc": "提示条底（需要你）", "onBgDark": 1.23, "onBgLight": 1.04}, {"name": "status-err-soft", "dark": "#3a1d1b", "light": "#ffe9e5", "desc": "提示条底（出错）", "onBgDark": 1.18, "onBgLight": 1.08}]</script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const T = JSON.parse($('#tokens-json').textContent);
+  const I = JSON.parse($('#icons-json').textContent);
+  const R = JSON.parse($('#rows-json').textContent);
+  const root = document.documentElement;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const svg = (name, size) => '<svg class="ic ' + (size || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + I[name] + '</svg>';
+  let imported = null;
+
+  /* 图标 */
+  $$('[data-ic]').forEach((el) => { if (I[el.dataset.ic]) el.outerHTML = svg(el.dataset.ic, el.dataset.size).replace('<svg ', '<svg' + (el.dataset.flip ? ' style="transform:scaleX(-1)"' : '') + ' '); });
+  $('#icons').innerHTML = Object.keys(I).sort().map((n) => '<div class="ic-cell">' + svg(n) + '<span>' + n + '</span></div>').join('');
+
+  /* 色板 */
+  const textish = new Set(['fg', 'fg-muted', 'fg-subtle', 'accent', 'status-ok', 'status-warn', 'status-err', 'border-strong']);
+  const scheme = () => root.dataset.theme === 'light' ? 'light' : 'dark';
+  const colorValue = (name) => {
+    const over = imported && imported.color && imported.color[scheme()] && imported.color[scheme()][name];
+    return over ? over.$value : T.color[scheme()][name].$value;
+  };
+  function renderSwatches() {
+    $('#swatches').innerHTML = R.map((r) => {
+      const cr = textish.has(r.name) ? '<div class="note tnum">对画布：深 ' + r.onBgDark + ' · 浅 ' + r.onBgLight + '</div>' : '';
+      return '<div class="sw"><span class="chip" style="background:var(--color-' + r.name + ')"></span><div><b>' + r.name + '</b><div class="note">' + esc(r.desc) + '</div><div class="hex" data-token="' + r.name + '">' + esc(colorValue(r.name)) + '</div>' + cr + '</div></div>';
+    }).join('');
+  }
+
+  /* 尺度 */
+  $('#spacing').innerHTML = Object.entries(T.spacing).map(([k, v]) => '<div class="spacerow"><span class="spec">--spacing-' + k + '</span><span class="note tnum">' + v.$value + '</span><i style="width:var(--spacing-' + k + ')"></i></div>').join('');
+  $('#radii').innerHTML = Object.entries(T.radius).map(([k, v]) => '<div style="border-radius:var(--rounded-' + k + ')">' + k + ' · ' + v.$value + '</div>').join('');
+  $('#zindex').textContent = Object.entries(T.zIndex).map(([k, v]) => k + ' ' + v.$value).join(' · ');
+  $('#motion').textContent = Object.entries(T.motion).map(([k, v]) => k + ' ' + v.$value).join(' · ');
+
+  /* 主题 */
+  function setTheme(t) {
+    root.dataset.theme = t;
+    $$('#theme button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t)));
+    const meta = $('meta[name="theme-color"]:not([media])');
+    if (meta) meta.content = colorValue('bg');
+    renderSwatches();
+  }
+  $$('#theme button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.theme)));
+
+  /* 导出与导入 */
+  const say = (msg) => { $('#io-status').textContent = msg; };
+  function currentTokens() {
+    if (!imported) return T;
+    const out = JSON.parse(JSON.stringify(T));
+    for (const s of ['dark', 'light']) {
+      const over = imported.color && imported.color[s];
+      if (!over) continue;
+      for (const k of Object.keys(over)) if (out.color[s][k]) out.color[s][k].$value = over[k].$value;
+    }
+    return out;
+  }
+  function currentCss() {
+    const base = $('#tokens-css').textContent.trim();
+    return imported ? base + '\n\n/* 导入的覆盖值 */\n' + $('#override').textContent.trim() + '\n' : base + '\n';
+  }
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const okColor = (v) => typeof v === 'string' && (/^#[0-9a-fA-F]{3,8}$/.test(v) || /^(oklch|rgb|rgba|hsl|hsla)\([0-9a-zA-Z.,%\s\/-]+\)$/.test(v));
+  function applyTokens(t) {
+    if (!t || !t.color || (!t.color.dark && !t.color.light)) throw new Error('文件里没有 color.dark / color.light');
+    let css = '';
+    for (const s of ['dark', 'light']) {
+      const group = t.color[s];
+      if (!group) continue;
+      const lines = [];
+      for (const [k, v] of Object.entries(group)) {
+        const val = v && v.$value;
+        if (!okColor(val)) throw new Error('颜色 ' + s + '.' + k + ' 的值不合规');
+        if (T.color.dark[k] || T.color.light[k]) lines.push('--color-' + k + ':' + val + ';');
+      }
+      css += (s === 'dark' ? ':root{' : ':root[data-theme="light"]{') + lines.join('') + '}';
+    }
+    $('#override').textContent = css;
+    imported = t;
+    setTheme(scheme());
+  }
+  $('#exp-json').addEventListener('click', () => { download('tao.tokens.json', JSON.stringify(currentTokens(), null, 2) + '\n', 'application/json'); say('已导出 tokens.json'); });
+  $('#exp-css').addEventListener('click', () => { download('tao.tokens.css', currentCss(), 'text/css'); say('已导出 tokens.css'); });
+  $('#copy-css').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(currentCss()); say('已复制 tokens.css'); }
+    catch (e) { say('复制失败：浏览器不允许，请改用「导出 tokens.css」'); }
+  });
+  $('#imp-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try { applyTokens(JSON.parse(await f.text())); say('已导入 ' + f.name + '，本页已按新值刷新。导出时带上这套值。'); }
+    catch (err) { say('导入失败：' + err.message); }
+    e.target.value = '';
+  });
+  $('#imp-label').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#imp-file').click(); } });
+  $('#reset').addEventListener('click', () => { $('#override').textContent = ''; imported = null; setTheme(scheme()); say('已恢复默认。'); });
+
+  setTheme(scheme());
+  $('#css-preview').textContent = currentCss().split('\n').slice(0, 24).join('\n') + '\n…';
+})();
+</script>
+</body>
+</html>

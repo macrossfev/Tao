@@ -1,0 +1,340 @@
+/* 随包增强样式 v1 · 只改观感 · 规格由队长 lacus 定
+ *
+ * 主题：山海经 · 青绿玄夜（深色）——玄青近黑的底，松石绿做主色，青铜金只点缀在问候语与分区小标题上。
+ * 取值全部照 UI方案.md 第三节（配色与界面令牌）、第四节（组件规格），不另自定。
+ *
+ * 三条规矩：
+ *   1) 只改观感：不改结构、不藏控件、不动布局骨架；
+ *   2) 能用变量就用变量；不用 display／position／grid-template-columns（结构归产品管）；
+ *   3) 字号不小于 12px。
+ *
+ * 界面令牌写在 body 上：山海经是深色（app.js:3440 按 --bg 亮度判断，深底不挂 data-ui-light），
+ * 只会命中产品 styles.css:1733 的 body 规则，故这里写 body 即可。
+ */
+
+/* ---------- 界面令牌（UI方案.md 第三节末） ---------- */
+body {
+  --ui-line: #5F7B7D;          /* 输入框描边，对凸面 3.27:1 */
+  --ui-soft: #17332F;          /* 选中淡染 */
+  --ui-ink: #4CC3B0;           /* 主色 */
+  --ui-on-accent: #0D1517;     /* 深字压松石，8.57:1 */
+  --ui-raised: var(--panel-2); /* 凸面：卡片、输入面板、设置抽屉 */
+  --ui-sunken: var(--panel);   /* 凹面：侧栏、输入框外沿 */
+  --ui-ok: var(--ok);          /* 完成 */
+  --ui-err: var(--danger);     /* 出错 */
+  --ui-focus: rgba(76, 195, 176, .2); /* 主色 20% 淡环（聚焦环用） */
+}
+
+/* ---------- 顶栏：底色与页面同底，下沿 1px 青铜金渐变线 ---------- */
+header {
+  background-color: var(--bg);
+  background-image: linear-gradient(90deg, transparent 0%, rgba(217, 180, 90, .55) 50%, transparent 100%);
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: 0 100%;
+  border-bottom: 1px solid var(--border);
+  min-height: 48px; /* 方案给 48px；同页按钮 44×44（底线量尺）自然高度已过 48，故只保下限不压高 */
+}
+
+/* ---------- 左栏：凹面，右沿发丝线 ---------- */
+#pane-list {
+  background: var(--panel);
+  border-right: 1px solid var(--border);
+}
+
+/* 「＋ 新对话」：1px 描边、凸面底、14px/500，悬停描边变主色 */
+#ui-conv-new {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+}
+#ui-conv-new:hover { border-color: var(--accent); }
+
+/* 对话行：圆角 8px；悬停底色＝凸面；选中＝淡染底＋左缘 3px 主色条 */
+.ui-conv-main { border-radius: 8px; }
+.ui-conv-main:hover { background: var(--panel-2); }
+.ui-conv[aria-current="true"] .ui-conv-main {
+  background: var(--ui-soft);
+  border-color: transparent;
+  border-left: 3px solid var(--accent);
+}
+
+/* ---------- 对话区：消息流不限宽（第 52 班修宽：随主界面同宽；J 真机反馈 760px 居中太窄没法对话） ---------- */
+#chat-stream {
+  padding: 18px 24px;
+}
+
+/* 正文 16px／行高 1.6 */
+.bubble {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* 对方消息不用气泡：底色透明、无边框 */
+.bubble.agent {
+  background: transparent;
+  border: none;
+}
+
+/* 我方气泡：圆角 14px、无边框、内边距 10px 14px、最大宽 70% */
+.bubble.user {
+  background: var(--user-bubble);
+  border: none;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.bubble-row.user { max-width: 70%; }
+
+/* ---------- 输入区：与页面同底、无上边框；随消息流同宽（第 52 班修宽） ---------- */
+#composer {
+  border-top: none;
+  background: var(--bg);
+  padding: 10px 24px;
+}
+
+/* 快捷词：小胶囊，13px，凹面底＋1px 发丝边 */
+.quick button {
+  min-height: 44px;
+  padding: 0 13px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+/* 输入文字 16px；聚焦时描边变主色并加 3px 主色淡环 */
+#prompt-input {
+  font-size: 16px;
+  padding: 8px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--ui-line);
+  border-radius: 12px;
+}
+/* 聚焦：描边变主色＋3px 主色淡环（原规则保留，声明一条不少）。
+   产品的 body[data-mode="simple"] #prompt-input（styles.css:1861）权重比 #prompt-input:focus 高，
+   会把聚焦描边压回 --ui-line；这里把选择器抬到 body[data-mode] 一级——app.js:3172 给 body 恒挂
+   simple/pro，两种模式都盖得住。 */
+body[data-mode] #prompt-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--ui-focus);
+}
+/* 简洁模式再补一条：同祖先＋:focus，权重 (1,2,1) 高过产品的 (1,1,1)，聚焦时描边仍变主色。 */
+body[data-mode="simple"] #prompt-input:focus {
+  border-color: var(--accent);
+}
+#prompt-input:focus-visible { outline: none; }
+
+/* 发送钮：44×44 正圆、主色底、字用主色上的字色；不用 hover 提亮 */
+#send-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ui-on-accent);
+  font-size: 14px;
+}
+#send-btn:hover { filter: none; }
+
+/* 回形针：44×44、无底色 */
+#ui-attach-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+}
+
+/* ---------- 设置面板：凸面底、圆角 16px、只有浮层有阴影 ---------- */
+.ui-sheet {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, .18);
+}
+
+/* 类目栏：凹面；选中＝凸面底＋左缘 3px 主色条＋文字 600 */
+.ui-snav { background: var(--panel); }
+.ui-snav button[aria-selected="true"] {
+  background: var(--panel-2);
+  border-color: transparent;
+  border-left: 3px solid var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- 卡片（主题卡、功能卡）：1px 描边、圆角 8px、凸面底；选中＝主色描边＋淡染底 ---------- */
+.ui-card,
+.ui-tcard {
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.ui-card[aria-checked="true"],
+.ui-tcard[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--ui-soft);
+  box-shadow: none;
+}
+
+/* ---------- 开关与通用按钮 ---------- */
+.ui-switch {
+  background: var(--ui-sunken);
+  border-color: var(--ui-line);
+}
+.ui-switch::after { background: var(--ui-ink); }
+.ui-switch[aria-checked="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ui-switch[aria-checked="true"]::after { background: var(--ui-on-accent); }
+
+.ui-btn { border-radius: 8px; }
+.ui-btn.pri {
+  background: var(--accent);
+  color: var(--ui-on-accent);
+}
+.ui-btn.sec {
+  background: none;
+  border-color: var(--ui-line);
+}
+.ui-btn.ghost { color: var(--ui-ink); }
+
+/* ---------- 初始化向导：卡片 720px 宽、凸面底、圆角 16px；步骤点 24px 正圆 ---------- */
+.ui-wz { width: min(720px, 100%); }
+.ui-wz-card {
+  background: var(--ui-raised);
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
+}
+.ui-wz-n {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-sunken);
+  color: var(--muted);
+  font-size: 12px;
+}
+.ui-wz-steps li[aria-current="step"] .ui-wz-n {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ui-on-accent);
+}
+.ui-wz-steps li.done .ui-wz-n { color: var(--ui-ok); }
+
+/* ---------- 头像：正圆＋1px 发丝边；焦点环 2px 主色、外扩 2px ---------- */
+.avatar {
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.avatar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ui-face[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* ---------- 底纹：页面顶部一层青绿晕染（不透明度 ≤8%，纯 CSS 渐变） ---------- */
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(120% 80% at 50% 0%, rgba(76, 195, 176, .08) 0%, transparent 62%);
+}
+
+/* ---------- 窄屏（≤760px）：留产品现值的紧凑排版 ---------- */
+@media (max-width: 760px) {
+  #chat-stream { padding: 12px; }
+  #composer { padding: 10px 12px; }
+  .bubble-row.user { max-width: 85%; }
+  /* 手机整屏设置页：让掉产品窄屏那条（无边框、无圆角） */
+  .ui-sheet { border: 0; border-radius: 0; }
+  /* 手机顶部横条：产品窄屏把右缘竖线去掉，这里也让掉 */
+  #pane-list { border-right: 0; }
+}
+
+/* ---------- 左栏：树（统一左栏树班之后的新元素；规格见产品仓库 README 四十.27 之 C） ----------
+ * 上面「左栏：凹面」一节与「＋ 新对话」「对话行」几条是对着旧的平铺清单写的，照旧生效；
+ * 这里只补树里新出来的元素：队伍卡、展开钮、席位行、帮手组、分区小标题、「已归档」。
+ * 宽屏与窄屏分开放：产品窄屏（≤760px）把树改成横条（卡片芯片、只出头像的席位钮），
+ * 宽屏的规则放进 min-width 段，才不会把产品窄屏的现值压掉。取值只用包变量与上面定义的界面令牌。 */
+
+/* 第一行的另两个钮照「＋ 新对话」那一套（圆角 8px、字重 500；凸面底与 1px --ui-line 描边产品已经有了）。
+   「历史」只在窄屏出、「＋ 新建空间」只在专业模式出——两个宽度段、两个模式都走这一条。 */
+#ui-conv-hist, #new-ws-btn {
+  border-radius: 8px;
+  font-weight: 500;
+}
+
+/* ---------- 宽屏（>760px） ---------- */
+@media (min-width: 761px) {
+  /* 队伍卡：1px --ui-line、圆角 8px、底色＝凸面；当前所在的卡＝主色描边＋淡染底、不要阴影；悬停描边主色 */
+  .team-card {
+    border: 1px solid var(--ui-line);
+    border-radius: 8px;
+    background: var(--panel-2);
+  }
+  .team-card:hover { border-color: var(--accent); }
+  .team-card.active { border-color: var(--accent); background: var(--ui-soft); box-shadow: none; }
+
+  /* 展开钮：44×44、1px 发丝边、圆角 8px、底色透明；悬停底色＝凸面；展开着（.on）文字用主色 */
+  .ui-tree-tw {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+  }
+  .ui-tree-tw:hover { background: var(--ui-raised); }
+  .ui-tree-tw.on { color: var(--ui-ink); }
+
+  /* 席位行主体：圆角 8px；悬停底色＝凸面；
+     当前席位（带 aria-current）＝淡染底＋左缘 3px 主色条、其余三边透明（同对话行「选中」那条的做法） */
+  .ui-tree-seat > .ui-partner, .ui-tree-seat > .ui-seat { border-radius: 8px; }
+  .ui-tree-seat > .ui-partner:hover, .ui-tree-seat > .ui-seat:hover { background: var(--ui-raised); }
+  .ui-tree-seat > .ui-partner[aria-current="true"], .ui-tree-seat > .ui-seat[aria-current="true"] {
+    background: var(--ui-soft);
+    border-color: transparent;
+    border-left: 3px solid var(--accent);
+  }
+  /* 头像 36px 正圆（1px 发丝边见上面「头像」一节）；名字 14px／600（字重产品现值已是 600）；小字 12px 说明色产品现值已是 */
+  .ui-tree-seat > .ui-partner .avatar, .ui-tree-seat > .ui-seat .avatar { width: 36px; height: 36px; }
+  .ui-tree-seat .ui-pl b { font-size: 14px; }
+
+  /* 帮手组的文字 14px／500（它的展开钮同上一条展开钮的规则）；分区小标题用第二色（三国是黛蓝、山海经是青铜金） */
+  .ui-tree-ht { font-size: 14px; font-weight: 500; }
+  .tree-sec { color: var(--accent-2); }
+
+  /* 「已归档」：次按钮的做法——无底色、1px --ui-line 四边、圆角 8px、14px／500（字色留产品的说明色） */
+  #ui-conv-archived {
+    padding: 8px 12px;
+    background: none;
+    border: 1px solid var(--ui-line);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+/* ---------- 窄屏（≤760px）：卡片芯片与席位头像钮＝凸面底＋1px --ui-line；当前席位的头像钮＝淡染底＋2px 主色环；
+   其余留产品现值 ---------- */
+@media (max-width: 760px) {
+  .team-card { border: 1px solid var(--ui-line); background: var(--panel-2); }
+  .team-card.active { border-color: var(--accent); background: var(--ui-soft); box-shadow: none; }
+  .ui-tree-seat > .ui-partner, .ui-tree-seat > .ui-seat {
+    border: 1px solid var(--ui-line);
+    background: var(--ui-raised);
+  }
+  .ui-tree-seat > .ui-partner[aria-current="true"], .ui-tree-seat > .ui-seat[aria-current="true"] {
+    border: 2px solid var(--accent);
+    background: var(--ui-soft);
+  }
+}

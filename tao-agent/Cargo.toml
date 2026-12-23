@@ -1,0 +1,21 @@
+[package]
+name = "tao-agent"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json", "tls"] }
+glob = "0.3"
+# DEV-TAO-4：SIGINT 中断处理（停下功能）需要裸 signal/sigaction
+libc = "0.2"
+# DEV-TAO-4：Read 工具读图——过大的图先压缩（PNG/JPEG 解码＋重编码，纯 Rust）
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "z"
+panic = "abort"
