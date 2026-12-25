@@ -292,6 +292,102 @@
           "sad": "/packs/tao-multi/suites/627d6a655daf3edc/stark-sad.png",
           "serious": "/packs/tao-multi/suites/627d6a655daf3edc/stark-serious.png"
         }
+      },
+      "veda": {
+        "name": "Veda",
+        "color": "#3fbfe0",
+        "greeting": "VEDA 通用席在线。今天先办哪件？",
+        "voice": "先给判断，再给依据；对人一律白话短句。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/veda-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/veda-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/veda-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/veda-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/veda-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/veda-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/veda-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/veda-serious.png"
+        }
+      },
+      "haro": {
+        "name": "哈罗",
+        "color": "#f08a2a",
+        "greeting": "哈罗哈罗！哪里坏了？",
+        "voice": "短句、报数：正常／异常／待观察，三选一。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/haro-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/haro-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/haro-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/haro-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/haro-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/haro-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/haro-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/haro-serious.png"
+        }
+      },
+      "wiki": {
+        "name": "Wiki",
+        "color": "#2f9e8f",
+        "greeting": "要查资料，还是整理收件箱？",
+        "voice": "只说核实过的，出处写清。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/wiki-serious.png"
+        }
+      },
+      "tdx": {
+        "name": "tdx",
+        "color": "#d84040",
+        "greeting": "今天看哪个指数？",
+        "voice": "大白话播报信号，数字照实。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/tdx-serious.png"
+        }
+      },
+      "down": {
+        "name": "Down",
+        "color": "#3d7bd9",
+        "greeting": "把哪个包下下来？",
+        "voice": "先报量再下盘，校验不过不交。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/down-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/down-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/down-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/down-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/down-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/down-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/down-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/down-serious.png"
+        }
+      },
+      "footman-mecha": {
+        "name": "Footman",
+        "color": "#b9c2cc",
+        "greeting": "工单发来，照单办。",
+        "voice": "回执四节：数字、事实、SOP 交互、建议。",
+        "faces": {
+          "normal": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-normal.png",
+          "smile": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-smile.png",
+          "thinking": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-thinking.png",
+          "worried": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-worried.png",
+          "determined": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-determined.png",
+          "surprised": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-surprised.png",
+          "sad": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-sad.png",
+          "serious": "/packs/tao-multi/suites/627d6a655daf3edc/footman-mecha-serious.png"
+        }
       }
     }
   },

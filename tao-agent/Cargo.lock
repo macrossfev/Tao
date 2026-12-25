@@ -523,6 +523,7 @@ dependencies = [
  "glob",
  "image",
  "libc",
+ "ring",
  "serde",
  "serde_json",
  "ureq",

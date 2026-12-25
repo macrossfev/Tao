@@ -196,6 +196,15 @@ fn run(cfg: &mut Config) -> Result<(), String> {
     install_sigint();
     if let Some(seat) = &cfg.seat {
         std::env::set_var("TAO_AGENT_SEAT", seat);
+        // Child CLI calls must use the same instance even after a Bash `cd`.
+        for (var, explicit, default) in [
+            ("TAO_AGENT_WIKI_DIR", cfg.wiki_dir.as_deref(), wiki::DEFAULT_WIKI_DIR),
+            ("TAO_AGENT_DISPATCH_FILE", cfg.dispatch_file.as_deref(), dispatch::DEFAULT_DISPATCH_FILE),
+            ("TAO_AGENT_SEATS_FILE", cfg.seats_file.as_deref(), seats::DEFAULT_SEATS_FILE),
+        ] {
+            let path = explicit.unwrap_or_else(|| std::path::Path::new(default));
+            std::env::set_var(var, std::path::absolute(path).map_err(|e| e.to_string())?);
+        }
     }
     elog::init(cfg.seat.as_deref());
     // T-RUST-9：座位装配（--tao-seat 有 → 按绑定表合并两类技能；无 → 沿用 --skills-dir）

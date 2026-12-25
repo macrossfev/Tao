@@ -51,6 +51,17 @@ _llm_acw="$(vault resolve "$_acw_ref" 2>/dev/null || true)"
 if [ -n "$_llm_acw" ]; then
   export TAO_AUTO_COMPACT_WINDOW="$_llm_acw"
 fi
+# 网络与代理（J 2026-12-24 批首班；r2 验收收紧：策略要代理而拿不到、或策略器出错，
+# 都导 TAO_PROXY_REQUIRED=1 且不导 URL——引擎据此阻止模型请求，绝不偷偷改直连；
+# 判直连什么都不导。退出码语义：0＝direct 或给了 URL；3＝要代理没代理；4＝策略器故障）
+_tao_net_py="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/backend/network_proxy.py"
+_tpx="$(python3 "$_tao_net_py" route --model "$MODEL" --base-url "$_llm_base" 2>/dev/null)"
+_tpx_rc=$?
+case "$_tpx" in
+  http://*|https://*) export TAO_PROXY_URL="$_tpx" ;;
+  *) if [ "$_tpx_rc" -ne 0 ] 2>/dev/null; then export TAO_PROXY_REQUIRED=1; fi ;;
+esac
+unset _tao_net_py _tpx _tpx_rc
 # 会话目录（UX20-2b2 规格 1）：运行根统一由 backend/runtime_paths.py 选址——同一函数、
 # shell 走脚本 CLI（stdout 只路径；错误 stderr＋非零码，下面显式接住、人话退出，不被吞）。
 # TAO_CONFIG_DIR 显式优先，旧 CLAUDE_CONFIG_DIR 原址兼容：历史会话 jsonl 不迁移，

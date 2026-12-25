@@ -6,6 +6,17 @@
 
 use std::path::{Path, PathBuf};
 
+mod evidence;
+pub use evidence::{change_key, Evidence};
+
+struct SearchHit {
+    path: PathBuf,
+    score: usize,
+    title: String,
+    snippet: String,
+    revision: String,
+}
+
 /// 默认知识库根目录（容器内挂载点）。
 pub const DEFAULT_WIKI_DIR: &str = "/share/llmwiki";
 
@@ -71,8 +82,8 @@ impl Wiki {
         Ok(target_abs)
     }
 
-    /// WikiSearch：关键词全命中（AND，大小写不敏感），按总命中数排序取前 20。
-    pub fn search(&self, query: &str) -> Result<String, String> {
+    // Tool output and dispatch evidence must describe the same search, not parse each other's prose.
+    fn search_hits(&self, query: &str) -> Result<Vec<SearchHit>, String> {
         let kws: Vec<String> = query
             .split_whitespace()
             .map(|s| s.to_lowercase())
@@ -81,15 +92,13 @@ impl Wiki {
             return Err("缺少检索关键词（query）".to_string());
         }
         let notes = self.root.join("notes");
-        if !notes.is_dir() {
-            return Err(format!("知识库 notes 目录不存在: {}", notes.display()));
+        if !notes.is_dir() || notes.is_symlink() {
+            return Err(format!("知识库 notes 目录不可用: {}", notes.display()));
         }
         let mut files = Vec::new();
         collect_md(&notes, 0, &mut files);
-        if files.len() > MAX_SEARCH_FILES {
-            files.truncate(MAX_SEARCH_FILES);
-        }
-        let mut hits: Vec<(PathBuf, usize, String, String)> = Vec::new();
+        files.truncate(MAX_SEARCH_FILES);
+        let mut hits = Vec::new();
         for f in files {
             let Ok(content) = std::fs::read_to_string(&f) else {
                 continue;
@@ -126,7 +135,7 @@ impl Wiki {
             let snippet = first_pos
                 .map(|pos| {
                     // 防止切在多字节字符中间
-                    let mut s = pos.saturating_sub(30);
+                    let mut s = pos.min(content.len()).saturating_sub(30);
                     while s > 0 && !content.is_char_boundary(s) {
                         s -= 1;
                     }
@@ -137,16 +146,25 @@ impl Wiki {
                     content[s..e].replace('\n', " ")
                 })
                 .unwrap_or_default();
-            hits.push((f, total, title, snippet));
+            hits.push(SearchHit {
+                path: f, score: total, title, snippet,
+                revision: evidence::revision(content.as_bytes()),
+            });
         }
+        hits.sort_by(|a, b| b.score.cmp(&a.score).then(a.path.cmp(&b.path)));
+        Ok(hits)
+    }
+
+    /// WikiSearch：关键词全命中（AND，大小写不敏感），按总命中数排序取前 20。
+    pub fn search(&self, query: &str) -> Result<String, String> {
+        let mut hits = self.search_hits(query)?;
         if hits.is_empty() {
             return Ok(format!("（无命中：{}）", query));
         }
-        hits.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         let total = hits.len();
         hits.truncate(MAX_RESULTS);
         let mut out = format!("{} 个命中（关键词「{}」，AND 全命中）\n", total, query);
-        for (f, score, title, snippet) in &hits {
+        for SearchHit { path: f, score, title, snippet, .. } in &hits {
             let rel = f
                 .strip_prefix(&self.root)
                 .map(|p| p.to_string_lossy().to_string())
@@ -307,9 +325,11 @@ fn collect_md(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
     let mut entries: Vec<PathBuf> = rd.filter_map(|e| e.ok()).map(|e| e.path()).collect();
     entries.sort();
     for p in entries {
+        if out.len() >= MAX_SEARCH_FILES { break; }
+        if p.is_symlink() { continue; }
         if p.is_dir() {
             collect_md(&p, depth + 1, out);
-        } else if p.extension().map(|e| e == "md").unwrap_or(false) {
+        } else if p.is_file() && p.extension().map(|e| e == "md").unwrap_or(false) {
             out.push(p);
         }
     }
@@ -334,6 +354,10 @@ pub fn wiki_read(input: &serde_json::Value, wiki: &Wiki) -> Result<String, Strin
 }
 
 pub fn wiki_raw_put(input: &serde_json::Value, wiki: &Wiki) -> Result<String, String> {
+    if matches!(std::env::var("TAO_AGENT_SEAT").ok().as_deref().and_then(crate::seats::parse_seat_id),
+        Some((_, crate::seats::SeatClass::Footman, _))) {
+        return Err("执行席把证据和建议交回，由任务负责人复盘投递".into());
+    }
     let content = input
         .get("content")
         .and_then(|v| v.as_str())

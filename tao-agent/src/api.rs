@@ -15,6 +15,14 @@ pub struct ApiClient {
     pub base_url: String,
     pub api_key: String,
     agent: ureq::Agent,
+    /// 网络与代理（J 2026-12-24 批首班）：TAO_PROXY_URL 指了代理时的生效地址；
+    /// 策略要求走代理的席位由 tao_seat.sh 导出。None＝直连。
+    proxy_url: Option<String>,
+    /// 代理地址配了但解析不了：请求一律明报错（策略要代理不偷偷改直连）。
+    proxy_error: Option<String>,
+    /// r2 验收收紧：tao_seat.sh 在「策略要代理但拿不到／策略器故障」时导出
+    /// TAO_PROXY_REQUIRED=1 且不给 URL——此时必须阻止请求（连不上也不许直连）。
+    proxy_required: bool,
 }
 
 /// 一个待执行的模型工具调用（tool_use block）。
@@ -64,17 +72,57 @@ fn retry_delay(code: u16, after: Option<&str>, attempt: u64) -> Option<u64> {
     (wait <= 10).then_some(wait.max(1))
 }
 
+/// 网络与代理（J 2026-12-24 批首班）：TAO_PROXY_URL 只收 `http://host:port`
+/// （Tao 的两种代理出口——mihomo 混合端口／复用的 Clash 混合端口——都是 HTTP
+/// 代理；socks 要开 ureq 的 socks-proxy feature，本版不收并在报错里说清）。
+/// ureq 2 的 Proxy::new 对裸串也放行，这里自己严一遍。
+pub fn parse_proxy_url(raw: &str) -> Result<String, String> {
+    let rest = raw
+        .strip_prefix("http://")
+        .ok_or_else(|| "代理地址要 http://host:port（socks5 暂不支持，用 mihomo/Clash 的混合端口即可）".to_string())?;
+    let host_port = rest.split('/').next().unwrap_or("");
+    if host_port.is_empty() || !host_port.contains(':') {
+        return Err(format!("代理地址缺端口：{raw}（形如 http://127.0.0.1:7890）"));
+    }
+    if raw.chars().any(|c| c.is_whitespace()) {
+        return Err(format!("代理地址不能含空白：{raw}"));
+    }
+    Ok(raw.to_string())
+}
+
 impl ApiClient {
     pub fn new(base_url: &str, api_key: &str) -> ApiClient {
-        let agent = ureq::AgentBuilder::new()
+        let mut builder = ureq::AgentBuilder::new()
             .timeout_connect(Duration::from_secs(30))
             .timeout_read(Duration::from_secs(180))
-            .timeout_write(Duration::from_secs(60))
-            .build();
+            .timeout_write(Duration::from_secs(60));
+        // 网络与代理：TAO_PROXY_URL（http://host:port）只作用于模型 API 请求；
+        // 地址无效时不回落直连——记下错误，请求时明报（fail-closed）。
+        let mut proxy_url: Option<String> = None;
+        let mut proxy_error: Option<String> = None;
+        if let Ok(raw) = std::env::var("TAO_PROXY_URL") {
+            let raw = raw.trim().to_string();
+            if !raw.is_empty() {
+                match parse_proxy_url(&raw).and_then(|p| {
+                    ureq::Proxy::new(&p).map(|_| p).map_err(|e| format!("ureq 拒了代理地址：{e}"))
+                }) {
+                    Ok(p) => {
+                        builder = builder.proxy(ureq::Proxy::new(&p).expect("已过 parse_proxy_url"));
+                        proxy_url = Some(p);
+                    }
+                    Err(e) => proxy_error = Some(format!("TAO_PROXY_URL 无效（{raw}）：{e}")),
+                }
+            }
+        }
         ApiClient {
             base_url: base_url.trim_end_matches('/').to_string(),
             api_key: api_key.to_string(),
-            agent,
+            agent: builder.build(),
+            proxy_url,
+            proxy_error,
+            proxy_required: std::env::var("TAO_PROXY_REQUIRED")
+                .map(|v| v.trim() == "1" || v.eq_ignore_ascii_case("true"))
+                .unwrap_or(false),
         }
     }
 
@@ -109,6 +157,16 @@ impl ApiClient {
     }
 
     fn post(&self, body: &Value) -> Result<ureq::Response, String> {
+        // r2 验收：策略要代理而没有可用代理（REQUIRED=1 且无 URL）——请求发出前就
+        // 阻止，宁可报错也不直连。
+        if self.proxy_required && self.proxy_url.is_none() {
+            return Err("策略要求走代理，但代理不可用（未运行或没地址）；已阻止本次模型请求，"
+                .to_string() + "不自动改直连——启动代理或把模式改回直连再重试");
+        }
+        // 策略要代理而代理地址无效：请求前就明报错，不发直连（scope 第 3 条）。
+        if let Some(err) = &self.proxy_error {
+            return Err(format!("{}；按策略不自动改直连", err));
+        }
         // 只重试本次被明确拒绝的请求，不能重新跑包含工具的整轮。
         let mut attempt = 0;
         loop {
@@ -133,6 +191,7 @@ impl ApiClient {
             }
             return response.map_err(|e| match e {
                 ureq::Error::Status(code, resp) => {
+                    // HTTP 有响应：401/403＝密钥/账户错误，5xx/429＝服务端，都按状态分类报
                     let text = resp.into_string().unwrap_or_default();
                     let msg = serde_json::from_str::<Value>(&text)
                         .ok()
@@ -142,9 +201,20 @@ impl ApiClient {
                                 .map(|s| s.to_string())
                         })
                         .unwrap_or_else(|| text.chars().take(500).collect());
-                    format!("HTTP {}: {}", code, msg)
+                    match code {
+                        401 | 403 => format!("HTTP {}: 账户或密钥错误: {}", code, msg),
+                        _ => format!("HTTP {}: {}", code, msg),
+                    }
                 }
-                other => format!("请求失败: {}", other),
+                // 连接层失败（网络/代理不通）：与账户错误区分，代理故障不改直连
+                other => {
+                    let via = self
+                        .proxy_url
+                        .as_ref()
+                        .map(|p| format!("（经代理 {}）", p))
+                        .unwrap_or_default();
+                    format!("连接失败{}: {}；不自动改直连", via, other)
+                }
             });
         }
     }
@@ -443,5 +513,39 @@ mod tests {
         assert_eq!(t.usage_num("input_tokens"), 100);
         assert_eq!(t.usage_num("output_tokens"), 20);
         assert_eq!(t.usage_num("nope"), 0);
+    }
+
+    #[test]
+    fn proxy_env_invalid_fails_closed() {
+        // 网络与代理（J 2026-12-24 批首班）：TAO_PROXY_URL 指了非法地址时，
+        // 请求必须明报错且不回落直连（fail-closed）。
+        std::env::set_var("TAO_PROXY_URL", "not-a-proxy-url");
+        let c = ApiClient::new("http://example.invalid", "k");
+        std::env::remove_var("TAO_PROXY_URL");
+        assert!(c.proxy_error.is_some(), "非法代理地址应记入 proxy_error");
+        let err = c.post(&json!({})).unwrap_err();
+        assert!(err.contains("不自动改直连"), "报错要说清不改直连，实际：{}", err);
+    }
+
+    #[test]
+    fn proxy_url_parsing_strict() {
+        assert!(parse_proxy_url("http://127.0.0.1:7890").is_ok());
+        assert!(parse_proxy_url("http://host.docker.internal:7897").is_ok());
+        assert!(parse_proxy_url("not-a-proxy-url").is_err());
+        assert!(parse_proxy_url("socks5://127.0.0.1:1080").is_err());
+        assert!(parse_proxy_url("http://127.0.0.1").is_err());
+        assert!(parse_proxy_url("http://127.0.0.1 :7890").is_err());
+    }
+
+    #[test]
+    fn proxy_required_without_url_blocks_request() {
+        // r2 验收：策略要代理而代理缺失（REQUIRED=1 且无 URL）——请求必须被阻止，
+        // 假服务端直连计数为 0。
+        std::env::remove_var("TAO_PROXY_URL");
+        std::env::set_var("TAO_PROXY_REQUIRED", "1");
+        let c = ApiClient::new("http://127.0.0.1:1", "k");
+        std::env::remove_var("TAO_PROXY_REQUIRED");
+        let err = c.post(&json!({})).unwrap_err();
+        assert!(err.contains("已阻止") && err.contains("不自动改直连"), "实际：{}", err);
     }
 }

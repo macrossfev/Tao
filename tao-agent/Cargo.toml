@@ -6,6 +6,8 @@ edition = "2021"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# Reuse rustls's already locked SHA-256 for page revisions and stable draft names.
+ring = "0.17"
 ureq = { version = "2", features = ["json", "tls"] }
 glob = "0.3"
 # DEV-TAO-4：SIGINT 中断处理（停下功能）需要裸 signal/sigaction

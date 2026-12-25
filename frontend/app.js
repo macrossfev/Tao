@@ -592,7 +592,7 @@
     var c=speaker(p);
     if(!c || !window.TaoSuite) return avatarHtml(p,'sm');
     var e=window.TaoSuite.emotion(S.pack.suite,text);
-    return '<img class="avatar sm" data-emotion="'+esc(e)+'" src="'+esc(uiAvatarUrl(p.label)||c.faces[e])+'" alt="'+esc(c.name)+'">';
+    return '<img class="avatar sm" data-emotion="'+esc(e)+'" src="'+esc(stableFaceUrl(p.label,e)||uiAvatarUrl(p.label)||c.faces[e])+'" alt="'+esc(c.name)+'">';
   }
   function useReplyStyle() {
     var c=speaker(currentPaneMeta()),inp=$('prompt-input');
@@ -974,11 +974,8 @@
 
   function dispatchBtnHtml() {
     var p = currentPaneMeta();
-    // v0.4：仅 team 空间队长席显示派单按钮（solo/resident/shell 不出现派单）
-    if (!p || p.role_type !== 'captain') return '';
-    var w = wsOfLabel(p.ws_label);
-    if (w && wsTypeOf(w) !== 'team') return '';
-    return '<button class="dispatch-btn" title="一键派单给本组队 footman">' + (bridgeMode() ? '派给执行成员' : '📤 派给 footman') + '</button>';
+    if (!p || S.historyMode || !canOpenOrder() || S.woWeb.pane_id !== p.pane_id) return '';
+    return '<button class="dispatch-btn" type="button">从回复新建工单</button>';
   }
 
   /* DEV-TAO-4 二③：消息里的本地图片引用 → 受控出口画图（后端只放 /share 下、只放图片后缀） */
@@ -1123,39 +1120,11 @@
     });
   }
 
-  /* 一键派单浮层：选目标 footman ＋ 任务内容 */
   function openDispatch(btn) {
-    var bubble = btn.closest('.bubble');
-    var text = bubble ? bubble.getAttribute('data-raw') || bubble.textContent : '';
-    var p = currentPaneMeta();
-    var footmen = wsFootmen(p.ws_label);
-    if (!footmen.length) { toast('本组队没有 footman，先「＋加兵」扩编'); return; }
-    var modal = $('modal');
-    var opts = footmen.map(function (f) {
-      return '<option value="' + esc(f.pane_id) + '">' + esc(f.ws_label + '/' + f.label) + '</option>';
-    }).join('');
-    modal.hidden = false;
-    modal.innerHTML = '<div class="modal-card"><h3>📤 派单给 footman</h3>' +
-      '<label>目标</label><select id="dp-target">' + opts + '</select>' +
-      '<label>任务内容</label><textarea id="dp-body" rows="6">' + esc(text.slice(0, 1500)) + '</textarea>' +
-      '<div class="modal-actions"><button id="dp-send">派单给执行席</button>' +
-      '<button id="dp-cancel" class="ghost">取消</button></div></div>';
-    $('dp-cancel').onclick = function () { modal.hidden = true; modal.innerHTML = ''; };
-    $('dp-send').onclick = function () {
-      post('/api/workorders', {
-        workspace_id: (S.snapshot.workspaces.find(function (w) { return w.label === p.ws_label; }) || {}).workspace_id || '',
-        workspace_label: p.ws_label,
-        from_pane_id: p.pane_id, from_label: p.label,
-        to_pane_id: $('dp-target').value,
-        to_label: (footmen.find(function (f) { return f.pane_id === $('dp-target').value; }) || {}).label || '',
-        title: (text || '任务').split('\n')[0].slice(0, 60) || '来自队长的派单',
-        body: $('dp-body').value, dispatch: true
-      }).then(function () {
-        modal.hidden = true; modal.innerHTML = '';
-        toast('工单已登记，等待执行席接单');
-        loadWorkorders();
-      }).catch(function (e) { toast('派单失败: ' + e.message); });
-    };
+    if (!canOpenOrder() || S.woWeb.pane_id !== S.paneId) return;
+    var bubble = btn.closest('.bubble').cloneNode(true);
+    bubble.querySelectorAll('.bubble-foot, .studio-byline').forEach(function (el) { el.remove(); });
+    editWorkorder(null, 'create', bubble.textContent.trim());
   }
 
   /* ---------------- 终端实况（TrueColor＋智能滚屏＋直接键入） ---------------- */
@@ -2357,69 +2326,257 @@
   }
 
   /* ---------------- 工单板 ---------------- */
-
   var WO_STATUS = {
-    blocked: ['卡住', 'wo-rejected'], timeout: ['已超时', 'wo-rejected'],
-    queued: ['待执行', 'wo-queued'], running: ['执行中', 'wo-running'],
-    receipt_pending: ['待验收', 'wo-pending'], accepted: ['✅ 通过', 'wo-accepted'], rejected: ['↩ 打回', 'wo-rejected']
+    queued: '待执行', running: '执行中', blocked: '卡住', timeout: '已超时',
+    receipt_pending: '待验收', optimize: '待复盘', accepted: '已通过', rejected: '已打回',
+    failed: '已停试', unverified: '已复盘，待核实'
   };
+  var WO_OP = {create:'新建工单', submit:'交回结果', block:'报告卡点', approve:'通过',
+    return:'打回补做', stop:'停试', optimize:'提交复盘'};
+  var WO_KIND = {add:'新增', correct:'修正', supplement:'补充', simplify:'简化', retire:'停用',
+    reuse:'复用有效', unverified:'待核实'};
+  var woRead = 0, woDraft = null;
 
-  function loadWorkorders() {
-    return api('/api/workorders').then(function (d) {
-      S.workorders = d.workorders || [];
-      renderWorkorders();
-      $('wo-btn').textContent = '📋 工单板 (' + S.workorders.length + ')';
-    }).catch(function () { });
+  function canOpenOrder() {
+    var web = S.woWeb;
+    return !!(!S.woStale && web && web.seat && (web.can_direct || web.targets.length));
   }
 
+  function loadWorkorders() {
+    var seq = ++woRead;
+    return api('/api/workorders').then(function (d) {
+      if (seq !== woRead) return;
+      S.woStale = false;
+      S.woWeb = d.web || {};
+      S.workorders = d.workorders || [];
+      $('wo-access').textContent = S.woWeb.seat ? '固定代理席：' + S.woWeb.seat : '只读：没有授权代理席';
+      $('wo-btn').textContent = '团队工单 (' + S.workorders.length + ')';
+      renderWorkorders();
+    }).catch(function () {
+      if (seq !== woRead) return;
+      S.woStale = true;
+      $('wo-access').textContent = '刷新失败，当前记录可能已过期。请重试。';
+      renderWorkorders();
+    });
+  }
   setInterval(function () {
     if (!document.hidden && !$('wo-drawer').hidden) loadWorkorders();
   }, 5000);
-  function renderWorkorders() {
-    var list = $('wo-list');
-    if (!S.workorders.length) {
-      list.innerHTML = '<div class="muted" style="padding:14px">暂无工单。队长对话气泡「📤 派给 footman」一键派单。</div>';
-      return;
+
+  function woLine(name, value) {
+    return value == null || value === '' ? '' : '<div class="wo-line"><b>' + esc(name) + '：</b>' + esc(value) + '</div>';
+  }
+  function woAttempt(c) {
+    var t = c.think || {}, wiki = t.wiki || {}, act = c.act, review = c.review;
+    var result = {read:'已核对指定页', search:'命中 ' + wiki.hits + ' 页', no_match:'本次未命中', unavailable:'本库不可用'};
+    var html = woLine('目标', t.goal) + woLine('取舍', t.tradeoff) + woLine('检索词', wiki.query) +
+      woLine('查证', result[wiki.status]) + woLine('依据', wiki.page) + woLine('实际缺口', wiki.gap);
+    if (act) html += woLine(act.blocked ? '卡点' : '执行结果', act.note) + woLine('实测', act.evidence) +
+      woLine('偏差', act.deviation) + woLine('建议', act.suggestion);
+    if (review) html += woLine(({approve:review.self_check ? '自检通过' : '验收通过', return:'打回', stop:'停试'})[review.verdict],
+      review.actor + '：' + review.note);
+    return html;
+  }
+  function woLoop(w) {
+    var c = w.loop, o = c.optimize;
+    var html = woLine('方式', (c.mode === 'direct' ? '队长直办' : '委派') + (c.complexity === 'simple' ? '（简单）' : '（复杂）')) +
+      woLine('直办理由', c.reason) + woLine('验收席', c.reviewer) + woAttempt(c);
+    if (c.retry) html += woLine('问题', c.retry.issue) + woLine('方法', c.retry.method) + woLine('变更依据', c.retry.change);
+    if (w.status === 'blocked' && c.escalation) {
+      html += woLine('停试', c.escalation.message || '同一问题已达失败上限，请报 J 决定后续处理。不要自行重试。');
     }
-    list.innerHTML = S.workorders.map(function (w) {
-      var st = WO_STATUS[w.status] || [w.status, ''];
-      return '<div class="wo-card" data-id="' + esc(w.id) + '">' +
-        '<div class="wo-top"><b>' + esc(w.id) + (w.native ? ' · 第' + w.round + '轮' : '') + '</b><span class="wo-status ' + st[1] + '">' + st[0] + '</span></div>' +
-        '<div class="wo-route">' + esc(w.from_label || '?') + ' → ' + esc(w.workspace_label || '') + '/' + esc(w.to_label || '?') + '</div>' +
-        '<div class="wo-title">' + esc(w.title) + '</div>' +
-        '<pre class="wo-body">' + esc((w.body || '').slice(0, 500)) + '</pre>' +
-        (w.note ? '<div class="wo-note">备注：' + esc(w.note) + '</div>' : '') +
-        '<div class="wo-actions">' +
-        '<button data-wo-goto="' + esc(w.to_pane_id) + '">跳转验收</button>' +
-        (!w.native || w.status === 'receipt_pending' ? '<button data-wo-acc="' + esc(w.id) + '">✅ 通过</button>' : '') +
-        (!w.native || ['blocked','receipt_pending','timeout'].includes(w.status) ? '<button data-wo-rej="' + esc(w.id) + '">↩ 打回</button>' : '') +
-        '</div></div>';
-    }).join('');
-    Array.prototype.forEach.call(list.querySelectorAll('[data-wo-goto]'), function (b) {
-      b.onclick = function () {
-        var pid = b.getAttribute('data-wo-goto');
-        if (pid) { selectPane(pid); $('wo-drawer').hidden = true; }
-      };
-    });
-    Array.prototype.forEach.call(list.querySelectorAll('[data-wo-acc]'), function (b) {
-      b.onclick = function () { setWo(b.getAttribute('data-wo-acc'), 'accepted'); };
-    });
-    Array.prototype.forEach.call(list.querySelectorAll('[data-wo-rej]'), function (b) {
-      b.onclick = function () { setWo(b.getAttribute('data-wo-rej'), 'rejected'); };
-    });
+    if (w.status === 'receipt_pending' && c.complexity === 'complex') {
+      html += woLine('独立验收', '请由验收席通过原生渠道核验，网页不能代为通过。');
+    }
+    if (o) {
+      html += woLine('判断复盘', o.judgment) + woLine('行动复盘', o.action) + woLine(WO_KIND[o.kind], o.note) +
+        woLine(o.duplicate ? '收件箱已有同条建议' : '已投收件箱', o.raw_path) + woLine('投递失败', o.raw_error);
+    }
+    if (c.history && c.history.length) {
+      html += '<details><summary>查看之前的 ' + c.history.length + ' 轮</summary>' + c.history.map(function (h) {
+        return '<h4>第 ' + esc(h.round) + ' 轮</h4>' + woAttempt(h) + woLine('当轮说明', h.last_note) +
+          woLine('当轮方法', h.retry && h.retry.method) + woLine('回执', h.receipt_path);
+      }).join('') + '</details>';
+    }
+    return html;
+  }
+  function woCard(w, index) {
+    var actions = !S.woStale && w.native && S.woWeb.seat ? w.actions || [] : [];
+    var state = WO_STATUS[w.status] || w.status, cycle = w.loop;
+    if (w.status === 'blocked' && cycle && cycle.escalation) state = '已停试，需报 J';
+    if (w.status === 'optimize') state = (cycle && cycle.review && cycle.review.verdict === 'stop' ? '已停试' : '成果已通过') + '，待复盘';
+    if (w.status === 'accepted' && cycle) state = '已通过并复盘';
+    return '<article class="wo-card" data-wo-index="' + index + '">' +
+      '<div class="wo-top"><b>' + esc(w.id) + (w.native ? ' 第 ' + esc(w.round) + ' 轮' : '') + '</b>' +
+      '<span class="wo-status ' + (actions.length ? 'wo-running' : 'wo-queued') + '">' + esc(state) + '</span></div>' +
+      '<div class="wo-route">' + esc(w.from_label || '?') + ' → ' + esc(w.workspace_label || '') + '/' + esc(w.to_label || '?') + '</div>' +
+      '<div class="wo-title">' + esc(w.title) + '</div>' +
+      (w.body && w.body !== w.title ? '<div class="wo-body">' + esc(w.body) + '</div>' : '') +
+      (cycle ? woLoop(w) : woLine('流程', w.native ? '旧工单' : '历史记录（只读）')) +
+      (w.note && !(cycle && [cycle.act, cycle.review, cycle.optimize].some(function (a) { return a && a.note === w.note; })) ? woLine('备注', w.note) : '') +
+      '<div class="wo-actions">' + (w.to_pane_id ? '<button type="button" data-wo-op="goto">跳转到工位</button>' : '') +
+      actions.map(function (op) {
+        if (!Object.hasOwn(WO_OP, op)) return '';
+        var label = op === 'optimize' && cycle && cycle.optimize ? '重试投递' : WO_OP[op];
+        return '<button type="button" data-wo-op="' + op + '">' + label + '</button>';
+      }).join('') + '</div></article>';
+  }
+  function renderWorkorders() {
+    $('wo-new').hidden = !!woDraft || !canOpenOrder();
+    if (woDraft) { refreshWoDraft(); return; } // polling must never remount an active form
+    var list = $('wo-list');
+    var html = S.workorders.length ? S.workorders.map(woCard).join('') :
+      '<p>' + (canOpenOrder() ? '还没有工单。选择“新建工单”开始派单。' : '暂无工单。') + '</p>';
+    if (list._html !== html) { list.innerHTML = html; list._html = html; }
   }
 
-  function setWo(id, status) {
-    var order = S.workorders.find(function (w) { return w.id === id; });
-    var payload = { id: id, status: status };
-    if (order && order.native) {
-      var note = window.prompt(status === 'accepted' ? '请填写验收依据' : '请填写核对结果与补做要求');
-      if (!note || !note.trim()) return;
-      payload.note = note.trim(); payload.round = order.round;
+  function woInput(name, label, value, optional) {
+    return '<label>' + label + '<textarea name="' + name + '" rows="2"' + (optional ? '' : ' required') + '>' + esc(value) + '</textarea></label>';
+  }
+  function woSelect(name, label, values, selected) {
+    return '<label>' + label + '<select required name="' + name + '">' + Object.keys(values).map(function (key) {
+      return '<option value="' + key + '"' + (selected === key ? ' selected' : '') + '>' + esc(values[key]) + '</option>';
+    }).join('') + '</select></label>';
+  }
+  function woSeats(name, label, rows) {
+    var values = {'': rows.length ? '请选择' : '没有符合条件的已绑定席位'};
+    rows.forEach(function (t, i) { values['seat' + i] = t.seat + '（' + t.label + '）'; });
+    return woSelect(name, label, values);
+  }
+  function woBasis(retry) {
+    var methods = retry ? {keep:'复核上一轮依据'} : {};
+    methods.page = '读取本库页面'; methods.query = '检索本库';
+    return woSelect('basis', '查证方式', methods) +
+      '<div data-when="page">' + woInput('page', '页面相对路径（notes/ 下的 .md 文件）') + '</div>' +
+      '<div data-when="query">' + woInput('query', '检索关键词') + woInput('gap', '实际缺口（仅无命中或库不可用时填写）', '', true) + '</div>' +
+      '<div data-when="change">' + woInput('tradeoff', '为什么这样做，有何取舍') + '</div>';
+  }
+  function woRetryFields(retry) {
+    return '<details><summary>' + (retry ? '更换问题或方法（留空沿用）' : '标明问题和方法（可选）') + '</summary>' +
+      woInput('issue', '问题', '', true) + woInput('method', '方法', '', true) +
+      (retry ? woInput('change', '换问题或方法时，说明实质变化', '', true) : '') + '</details>';
+  }
+  function woFields(w, op, text, web) {
+    if (op === 'create') {
+      var modes = {assign:'委派执行'};
+      if (web.can_direct) modes.direct = '队长直办';
+      return woSelect('mode', '执行方式', modes) + '<div data-when="assign">' + woSeats('target', '执行席', web.targets) + '</div>' +
+        woSelect('complexity', '验收要求', {complex:'复杂，须在原生渠道独立验收', simple:'简单，可客观核对'}) +
+        '<div data-when="direct">' + woInput('reason', '为什么需要直办') + '</div>' +
+        '<div data-when="reviewer">' + woSeats('reviewer', '非作者验收队长', web.reviewers) + '</div>' +
+        woInput('title', '任务内容', text) + woInput('goal', '真正要达成的目标') + woBasis(false) + woRetryFields(false);
     }
-    patch('/api/workorders', payload)
-      .then(function () { loadWorkorders(); toast('工单 ' + id + ' → ' + status); })
-      .catch(function (e) { toast('更新失败: ' + e.message); });
+    if (op === 'optimize') {
+      var c = w.loop, held = c.optimize, choices = {'':'请选择本轮结论'};
+      if (c.act) ['add','correct','supplement','simplify','retire'].forEach(function (k) { choices[k] = WO_KIND[k] + '，投本库收件箱'; });
+      if (c.review && c.review.verdict === 'approve' && c.think.wiki.page) choices.reuse = '复用有效，复核原依据';
+      choices.unverified = '待核实，保留依据';
+      return (held ? '<p>投递尚未成功。修复收件箱后可原样重试，不能改判。</p>' : '') +
+        woInput('judgment', '原判断是否成立', held && held.judgment) + woInput('action_review', '行动效果和改进方向', held && held.action) +
+        woSelect('kind', '知识处理', choices, held ? held.kind : '') + woInput('note', '具体建议或判断依据', held && held.note);
+    }
+    var receipt = op === 'submit' || op === 'block';
+    var fields = woInput('note', {submit:'执行结果', block:'受阻原因', approve:'验收依据', return:'打回依据和补做要求', stop:'停试依据'}[op]);
+    if (receipt && w.loop) fields += woInput('evidence', '实际检查和证据') + woInput('deviation', '和预期或知识依据的偏差') + woInput('suggestion', '改进建议');
+    if (op === 'return' && w.loop) fields += woBasis(true) + woRetryFields(true);
+    if (op === 'stop') fields += '<p>停试不会记作通过，原发席仍须复盘。</p>';
+    if (op === 'approve' && w.loop) fields += '<p>成果通过后，原发席仍须复盘。</p>';
+    return fields;
+  }
+  function woVisibility(form) {
+    var f = form.elements, basis = f.basis && f.basis.value, direct = f.mode && f.mode.value === 'direct';
+    var show = {direct:direct, assign:!direct, reviewer:direct && f.complexity.value === 'complex',
+      page:basis === 'page', query:basis === 'query', change:basis !== 'keep'};
+    form.querySelectorAll('[data-when]').forEach(function (row) {
+      row.hidden = !show[row.dataset.when];
+      row.querySelectorAll('textarea,select').forEach(function (el) { el.disabled = row.hidden; });
+    });
+    if (f.mode) $('wo-save').textContent = direct ? '登记直办' : '确认派单';
+  }
+  function refreshWoDraft() {
+    var d = woDraft, w = d.order;
+    var latest = w && S.workorders.find(function (x) { return x.id === w.id; });
+    var stale = S.woStale || JSON.stringify(S.woWeb) !== JSON.stringify(d.web) ||
+      (w && (!latest || latest.round !== w.round || latest.status !== w.status ||
+      !latest.actions.includes(d.op) || JSON.stringify(latest.loop) !== JSON.stringify(w.loop)));
+    $('wo-stale').textContent = stale ? '工单、授权或连接已变化。草稿已保留，请核对后重新打开。' : '';
+    $('wo-save').disabled = !!(stale || d.busy);
+    $('wo-cancel').disabled = !!d.busy;
+    return !stale && !d.busy;
+  }
+  function closeWoDraft() {
+    woDraft = null;
+    $('wo-editor').hidden = true;
+    $('wo-editor').innerHTML = '';
+    $('wo-list').hidden = false;
+    renderWorkorders();
+  }
+  function editWorkorder(w, op, text) {
+    $('wo-drawer').hidden = false;
+    if (woDraft) { $('wo-notice').textContent = '已保留上次的草稿。请先完成或取消。'; return; }
+    if (w ? !w.native || !w.actions.includes(op) || S.woStale : !canOpenOrder()) return;
+    var form = $('wo-editor');
+    var web = S.woWeb;
+    woDraft = {order:w, op:op, web:web, busy:false};
+    $('wo-new').hidden = $('wo-list').hidden = true;
+    $('wo-notice').textContent = '';
+    form.hidden = false;
+    var held = op === 'optimize' && w.loop.optimize;
+    form.innerHTML = '<h3>' + WO_OP[op] + '</h3>' + (w ? woLine('工单', w.id + ' 第 ' + w.round + ' 轮') +
+      '<details><summary>' + esc(w.title) + '</summary>' + woLine('任务', w.body) + (w.loop ? woLoop(w) : woLine('备注', w.note)) + '</details>' : '') +
+      '<fieldset>' + woFields(w, op, text, web) + '</fieldset>' +
+      '<div id="wo-stale" role="status"></div><div id="wo-error" role="alert"></div>' +
+      '<div class="wo-actions"><button id="wo-save" type="submit">' + (held ? '原样重试投递' : WO_OP[op]) +
+      '</button><button id="wo-cancel" type="button">取消</button></div>';
+    form.querySelector('fieldset').disabled = !!held;
+    form.onchange = function () { woVisibility(form); };
+    form.onsubmit = function (ev) { ev.preventDefault(); saveWorkorder(form); };
+    $('wo-cancel').onclick = closeWoDraft;
+    woVisibility(form);
+    refreshWoDraft();
+    form.scrollTop = 0;
+    form.querySelector('textarea:enabled, select:enabled, button:enabled').focus();
+  }
+  function woPayload(d, fields) {
+    var w = d.order;
+    if (d.op === 'optimize' && w.loop.optimize) {
+      var held = w.loop.optimize;
+      fields = {judgment:held.judgment, action_review:held.action, note:held.note, kind:held.kind};
+    }
+    delete fields.basis;
+    ['issue', 'method', 'change'].forEach(function (k) { if (!fields[k]) delete fields[k]; });
+    if (w) return Object.assign(fields, {id:w.id, round:w.round, action:d.op});
+    fields.dispatch = true;
+    if (fields.target) fields.to_pane_id = d.web.targets[Number(fields.target.slice(4))].pane_id;
+    if (fields.reviewer) fields.reviewer = d.web.reviewers[Number(fields.reviewer.slice(4))].seat;
+    delete fields.target;
+    return fields;
+  }
+  function saveWorkorder(form) {
+    if (!refreshWoDraft()) return;
+    var d = woDraft, data = woPayload(d, Object.fromEntries(new FormData(form)));
+    d.busy = true;
+    form.querySelector('fieldset').disabled = true;
+    refreshWoDraft();
+    $('wo-error').textContent = '';
+    $('wo-notice').textContent = '正在提交，请勿重复操作…';
+    (d.order ? patch : post)('/api/workorders', data).then(function (r) {
+      var w = r.workorder;
+      S.workorders = [w].concat(S.workorders.filter(function (x) { return x.id !== w.id; }));
+      closeWoDraft();
+      var paused = w.status === 'blocked' && w.loop && w.loop.escalation;
+      $('wo-notice').textContent = r.warning || w.id + '：' + (paused ? '已停试，需报 J' : WO_STATUS[w.status] || w.status);
+      loadWorkorders();
+    }).catch(function (err) {
+      d.busy = false;
+      form.querySelector('fieldset').disabled = !!(d.op === 'optimize' && d.order.loop.optimize);
+      var message = err.message;
+      try { message = JSON.parse(message).detail || message; } catch (_) { /* plain response */ }
+      $('wo-error').textContent = typeof message === 'string' ? message : '请核对必填内容和本轮工单。';
+      $('wo-notice').textContent = '';
+      refreshWoDraft();
+      loadWorkorders();
+    });
   }
 
   /* ---------------- 战队编排 ---------------- */
@@ -2854,6 +3011,16 @@
       if (!d.hidden) loadWorkorders();
     };
     $('wo-close').onclick = function () { $('wo-drawer').hidden = true; };
+    $('wo-reload').onclick = loadWorkorders;
+    $('wo-new').onclick = function () { editWorkorder(null, 'create', ''); };
+    $('wo-list').onclick = function (ev) {
+      var btn = ev.target.closest('[data-wo-op]');
+      if (!btn) return;
+      var w = S.workorders[Number(btn.closest('[data-wo-index]').dataset.woIndex)];
+      if (btn.dataset.woOp === 'goto') {
+        selectPane(w.to_pane_id); $('wo-drawer').hidden = true;
+      } else editWorkorder(w, btn.dataset.woOp);
+    };
     $('hist-btn').onclick = loadHistory;
     $('clear-btn').onclick = function () {
       if (!S.paneId) return;
@@ -3870,6 +4037,7 @@
     if (t === 'partners') { S.uiPick = null; S.uiPickErr = ''; renderUiPartners(); } // v0.25.0 第 42 班
     if (t === 'features') renderUiFeatures();
     if (t === 'ai') { moveLlmPanel(); S.llmOpen = true; $('llm-panel').hidden = false; loadLlm(); }
+    if (t === 'network') renderUiNetwork();   // 网络与代理（J 2026-12-24 批首班）
   }
   function workbenchChoices(wizard) {
     return '<div class="layout-choices" role="group" aria-label="工作台布局">' + Object.keys(workbenches).map(function (mode) {
@@ -3898,6 +4066,155 @@
           '<button type="button" class="ui-switch" role="switch" aria-checked="' + uiFeatOn(f.id) + '" data-ui-feat="' + f.id + '" aria-label="' + f.name + '"></button></div>';
       }).join('');
     }).join('');
+  }
+
+  /* ---------------- 网络与代理（J 2026-12-24 批首班，设置中心动态面板） ----------------
+     状态全来自 GET /api/network；保存 PUT /api/network；检测/订阅/内核各自独立按钮。
+     订阅 URL／YAML 真值只在请求体里，不回显、不落本地。 */
+  function netMsg(text, bad) {
+    var el = $('net-msg'); if (!el) return;
+    el.textContent = text || '';
+    el.style.color = bad ? 'var(--danger, #c0392b)' : '';
+  }
+  function netErrText(e) {
+    var raw = String((e && e.message) || e);
+    var m = raw.match(/"detail"\s*:\s*"([^"]*)"/);
+    return m ? m[1] : raw.slice(0, 160);
+  }
+  function netModeLabel(m) {
+    return m === 'direct' ? '直连（不设代理）' : m === 'reuse' ? '复用已有的代理' : '独立 mihomo（Tao 自己管）';
+  }
+  function renderUiNetwork() {
+    if (!$('net-body')) return;
+    api('/api/network').then(function (st) { netRender(st); })
+      .catch(function (e) { $('net-body').innerHTML = '<p class="ui-note">网络设置加载不了：' + esc(netErrText(e)) + '</p>'; });
+  }
+  function netRender(st) {
+    var modes = ['direct', 'reuse', 'mihomo'];
+    var mh = st.mihomo_status || {};
+    var sub = st.sub || {};
+    var ov = st.overrides || {};
+    var ovText = Object.keys(ov).map(function (k) { return k + '=' + ov[k]; }).join('\n');
+    $('net-body').innerHTML =
+      '<h3>用哪种方式连 AI</h3>' + modes.map(function (m) {
+        return '<div class="q-row"><label><input type="radio" name="net-mode" value="' + m + '"' + (st.mode === m ? ' checked' : '') + '> ' + netModeLabel(m) + '</label></div>';
+      }).join('') +
+      '<div id="net-reuse-box" hidden><p class="ui-note">填你电脑上已有的代理（Clash/Verge 的混合端口）。Tao 跑在容器里：Windows/Mac 桌面版填 <b>host.docker.internal</b>，Linux 宿主机填宿主的内网 IP；只在同一台机器上有效。常用端口：' + (st.reuse.common_ports || []).join(' / ') + '。先点「检测」，确认能用再保存。</p>' +
+      '<div class="q-row net-inline"><label class="tel-label" for="net-host">地址</label><input id="net-host" placeholder="host.docker.internal 或 192.168.x.x">' +
+      '<label class="tel-label" for="net-port">端口</label><input id="net-port" type="number" min="1024" max="65535" style="max-width:110px">' +
+      '<button type="button" class="ui-btn sec" id="net-test-btn">检测</button></div>' +
+      '<div class="q-row"><label><input type="checkbox" id="net-confirmed"> 我检测过，这个代理可用</label></div>' +
+      '<div id="net-test-out" class="muted small"></div></div>' +
+      '<div id="net-mihomo-box" hidden><p class="ui-note">Tao 自己启动一个 mihomo 内核（只当 Tao 的出口，回环端口，不改系统代理/DNS/TUN）。内核不自动下载：把内核放到 PATH（mihomo）或 /app/bin/mihomo 即可，Tao 只用可信位置的内核，不收手填的任意路径。固定节点写错名字会启动失败并列出可用节点（不会偷偷回退直连）。</p>' +
+      '<div class="q-row net-inline"><label class="tel-label" for="net-select-node">固定节点（可空）</label><input id="net-select-node" placeholder="留空＝组里当前选的；填节点名固定它" value="' + esc((st.mihomo || {}).select_node || '') + '"></div>' +
+      '<div class="q-row"><span id="net-mihomo-status" class="muted small">' + esc(mh.running ? ('内核运行中 · 本机端口 ' + mh.mixed_port) : (mh.kernel ? ('内核就绪未运行：' + mh.kernel) : '内核未就绪' + (mh.kernel_hint ? ('：' + mh.kernel_hint) : ''))) + '</span>' +
+      '<button type="button" class="ui-btn sec" id="net-mh-start">启动</button>' +
+      '<button type="button" class="ui-btn sec" id="net-mh-stop">停止</button></div></div>' +
+      '<h3>订阅（给独立 mihomo 用）</h3>' +
+      '<p class="ui-note">支持 https 订阅链接、clash:// 与 clash-verge:// 分享链接、YAML 文件。订阅地址和内容强制加密保存（进保险箱／sops 密文，不出现在日志和报错里）——保险箱没配置或上锁时导入会被拒，不会落明文。更新失败沿用上一次能用的订阅。</p>' +
+      '<div class="q-row"><input id="net-sub-input" placeholder="https://… 或 clash://install-config?url=…" autocomplete="off">' +
+      '<button type="button" class="ui-btn sec" id="net-sub-btn">导入</button>' +
+      '<input type="file" id="net-sub-file" accept=".yaml,.yml,.txt" hidden><button type="button" class="ui-btn sec" id="net-sub-file-btn">选 YAML 文件</button></div>' +
+      '<div class="q-row net-inline"><label class="tel-label" for="net-sub-interval">定时更新</label><select id="net-sub-interval">' +
+      [0, 6, 12, 24].map(function (h) { return '<option value="' + h + '"' + ((sub.update_interval_hours || 0) === h ? ' selected' : '') + '>' + (h ? '每 ' + h + ' 小时' : '关') + '</option>'; }).join('') +
+      '</select><button type="button" class="ui-btn sec" id="net-sub-refresh">立即更新</button></div>' +
+      '<div id="net-sub-out" class="muted small">' + esc(sub.has_sub ? ('已有订阅：' + (sub.node_count || 0) + ' 节点 · 更新于 ' + (sub.updated_at || '-') + ' · 存于保险箱（加密）') : '还没有导入订阅') + (sub.last_error ? ('<br>上次更新失败：' + esc(sub.last_error) + '（已沿用旧版）') : '') + '</div>' +
+      '<h3>哪些流量走代理</h3>' +
+      '<div class="q-row net-inline"><label class="tel-label">国外 AI（如 Claude 官方）</label><select id="net-rt-foreign"><option value="proxy"' + (st.routing.foreign === 'proxy' ? ' selected' : '') + '>走代理</option><option value="direct"' + (st.routing.foreign === 'direct' ? ' selected' : '') + '>直连</option></select></div>' +
+      '<div class="q-row net-inline"><label class="tel-label">国内 AI（智谱/Kimi 等）</label><select id="net-rt-cn"><option value="direct"' + (st.routing.cn === 'direct' ? ' selected' : '') + '>直连</option><option value="proxy"' + (st.routing.cn === 'proxy' ? ' selected' : '') + '>走代理</option></select></div>' +
+      '<div class="q-row net-inline"><label class="tel-label">自定义接口</label><select id="net-rt-unknown"><option value="direct"' + (st.routing.unknown === 'direct' ? ' selected' : '') + '>直连</option><option value="proxy"' + (st.routing.unknown === 'proxy' ? ' selected' : '') + '>走代理</option></select></div>' +
+      '<p class="ui-note">按接口地址判国内外，不按模型名字猜。某个模型要特别对待就在下面写一行「模型名=proxy」或「模型名=direct」（带不带 [1m] 都认）。代理坏了一条都不偷偷改直连，宁可报错。</p>' +
+      '<textarea id="net-overrides" rows="3" placeholder="glm-5.4=direct&#10;claude-sonnet-4-5=proxy"></textarea>' +
+      '<div class="q-actions"><button type="button" class="ui-btn" id="net-save-btn">保存</button></div>' +
+      '<div id="net-msg" class="muted small"></div>';
+    // 回填复用代理现值
+    if (st.reuse && st.reuse.host) {
+      $('net-host').value = st.reuse.host;
+      $('net-port').value = st.reuse.port || '';
+      $('net-confirmed').checked = !!st.reuse.confirmed;
+    }
+    $('net-overrides').value = ovText;
+    var syncBoxes = function () {
+      var mode = (document.querySelector('input[name="net-mode"]:checked') || {}).value || st.mode;
+      $('net-reuse-box').hidden = mode !== 'reuse';
+      $('net-mihomo-box').hidden = mode !== 'mihomo';
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="net-mode"]'), function (r) { r.onchange = syncBoxes; });
+    syncBoxes();
+    $('net-test-btn').onclick = function () {
+      netMsg('');
+      $('net-test-out').textContent = '正在检测…';
+      api('/api/network/proxy-test', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ host: $('net-host').value.trim(), port: parseInt($('net-port').value, 10) || 0 }) })
+        .then(function (r) {
+          $('net-test-out').textContent = (r.ok ? '✓ ' : '✗ ') + (r.detail || '');
+          if (r.ok) { $('net-confirmed').checked = true; netMsg('检测通过：记得点「保存」才生效'); }
+          else { $('net-confirmed').checked = false; }
+        }).catch(function (e) { $('net-test-out').textContent = '检测失败：' + esc(netErrText(e)); });
+    };
+    $('net-sub-btn').onclick = function () {
+      var v = $('net-sub-input').value.trim();
+      if (!v) { netMsg('先贴订阅链接', true); return; }
+      $('net-sub-btn').disabled = true; netMsg('正在拉取订阅…');
+      api('/api/network/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: v }) })
+        .then(function (r) { netMsg('订阅导入成功：' + r.node_count + ' 个节点（已加密存保险箱）'); renderUiNetwork(); })
+        .catch(function (e) { netMsg('订阅导入失败：' + esc(netErrText(e)), true); $('net-sub-btn').disabled = false; });
+    };
+    $('net-sub-file-btn').onclick = function () { $('net-sub-file').click(); };
+    $('net-sub-file').onchange = function () {
+      var f = this.files[0]; this.value = '';
+      if (!f) return;
+      if (f.size > 5 * 1024 * 1024) { netMsg('文件超过 5 MiB 上限', true); return; }
+      var fr = new FileReader();
+      fr.onload = function () {
+        netMsg('正在解析 YAML…');
+        api('/api/network/sub', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ yaml_text: String(fr.result) }) })
+          .then(function (r) { netMsg('YAML 导入成功：' + r.node_count + ' 个节点'); renderUiNetwork(); })
+          .catch(function (e) { netMsg('YAML 导入失败：' + esc(netErrText(e)), true); });
+      };
+      fr.readAsText(f);
+    };
+    $('net-sub-refresh').onclick = function () {
+      netMsg('正在更新订阅…');
+      api('/api/network/sub/refresh', { method: 'POST' })
+        .then(function (r) { netMsg('订阅已更新：' + r.node_count + ' 个节点'); renderUiNetwork(); })
+        .catch(function (e) { netMsg('更新失败（已沿用旧版）：' + esc(netErrText(e)), true); renderUiNetwork(); });
+    };
+    $('net-mh-start').onclick = function () {
+      netMsg('正在启动内核…');
+      api('/api/network/mihomo/start', { method: 'POST' })
+        .then(function (r) { netMsg('内核已启动：本机端口 ' + r.mixed_port + '（记得点「保存」套用模式）'); renderUiNetwork(); })
+        .catch(function (e) { netMsg('启动失败：' + esc(netErrText(e)), true); });
+    };
+    $('net-mh-stop').onclick = function () {
+      api('/api/network/mihomo/stop', { method: 'POST' })
+        .then(function () { netMsg('内核已停止'); renderUiNetwork(); })
+        .catch(function (e) { netMsg('停止失败：' + esc(netErrText(e)), true); });
+    };
+    $('net-save-btn').onclick = function () {
+      var mode = (document.querySelector('input[name="net-mode"]:checked') || {}).value || 'direct';
+      var overrides = {};
+      $('net-overrides').value.split('\n').forEach(function (line) {
+        var m = line.split('=');
+        if (m.length === 2 && m[0].trim() && m[1].trim()) overrides[m[0].trim()] = m[1].trim();
+      });
+      netMsg('正在保存…');
+      api('/api/network', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: mode,
+          reuse_host: $('net-host').value.trim(), reuse_port: parseInt($('net-port').value, 10) || 0,
+          reuse_confirmed: $('net-confirmed').checked,
+          mihomo_bin: '', select_node: $('net-select-node').value.trim(),
+          routing_foreign: $('net-rt-foreign').value, routing_cn: $('net-rt-cn').value,
+          routing_unknown: $('net-rt-unknown').value,
+          overrides: overrides,
+          update_interval_hours: parseInt($('net-sub-interval').value, 10) || 0
+        }) })
+        .then(function () { netMsg('已保存' + (mode === 'mihomo' ? '（内核若刚改了路径/节点，点「启动」重起）' : mode === 'reuse' ? '：席位按新代理重拉后生效' : '')); })
+        .catch(function (e) { netMsg('保存失败：' + esc(netErrText(e)), true); });
+    };
   }
 
   /* 「工具」与「更多」两个菜单：项都是替现有按钮出头，不另写一套动作 */
@@ -4040,11 +4357,36 @@
     return '';
   }
 
+  /* tao-5917-media-faces-1224：稳定角色头像表（Veda/HaroG/Wiki/tdx/Down/footman*）。
+     第2轮（veda 验收打回修正）：上传头像与明确自选序号（非 2/3）一律优先、本表让路；
+     仅吃「缺图」与在册旧占位（Lacus 根因页：veda/wiki/down/tdx=2、harog=3）；仅多元台生效；
+     J/stark/lacus/audrey/nina/relena 及其他皮肤字节不动。状态字段＝agent_status。回退＝还原本段与下方 avatarUrl、messagePortrait 两处调用。 */
+  function stableRoles() {
+    return { veda: { ch: 'veda', stale: 2 }, harog: { ch: 'haro', stale: 3 }, wiki: { ch: 'wiki', stale: 2 },
+             tdx: { ch: 'tdx', stale: 2 }, down: { ch: 'down', stale: 2 }, footman: { ch: 'footman-mecha', stale: 0 } };
+  }
+  function stableFaceUrl(label, expr) {
+    var k = String(label || '').toLowerCase(), r = null;
+    if (/^footman/.test(k)) r = stableRoles().footman;
+    else if (stableRoles()[k]) r = stableRoles()[k];
+    if (!r) return '';
+    var c = uiPartnerCfg(label);
+    if (c && c.avatar) return '';                          // 上传头像优先：本表让路
+    if (c && c.face != null && c.face !== r.stale) return ''; // 按席指定：仅该席旧占位接管（veda/wiki/down/tdx=2、harog=3）；交叉序号与 footman 任何自选（stale=0）一律让路
+    var cs = (S.pack && S.pack.suite && S.pack.suite.characters) || {};
+    var base = (cs.audrey && cs.audrey.faces && cs.audrey.faces.normal) || '';
+    if (String(base).indexOf('/packs/tao-multi/suites/') !== 0) return ''; // 仅多元台；其他皮肤不碰
+    base = base.slice(0, base.lastIndexOf('/') + 1);
+    return base ? base + r.ch + '-' + (expr || 'normal') + '.png' : '';
+  }
+  function stableExpr(status) {
+    return ({ idle: 'normal', working: 'determined', thinking: 'thinking', blocked: 'worried', done: 'smile', error: 'sad', unknown: 'normal' })[status] || 'normal';
+  }
   /* 挂钩：改过的称呼与头像在所有画面都生效（左栏、对话栏、气泡、专业模式也是）；换主题后定墨色、换文案 */
   var _ui42RoleOf = roleOf, _ui42AvatarUrl = avatarUrl, _ui42RenderLlm = renderLlm,
       _ui42StageBar = renderStageBar, _ui42SendInput = sendInput;
   roleOf = function (label) { var r = _ui42RoleOf(label), c = uiPartnerCfg(label); return (c && c.name) ? { display_name: c.name, title: r.title, avatars: r.avatars } : r; };
-  avatarUrl = function (p) { var u = p ? uiAvatarUrl(p.label) : ''; return u || _ui42AvatarUrl(p); };
+  avatarUrl = function (p) { var u = p ? (stableFaceUrl(p.label, stableExpr(p.agent_status)) || uiAvatarUrl(p.label)) : ''; return u || _ui42AvatarUrl(p); };
   renderLlm = function () {
     var r = _ui42RenderLlm();
     if (uiSimple() && S.llm && !S.llm.ready && !$('llm-notify').hidden && { unconfigured: 1, locked: 1, error: 1 }[S.llm.state]) {

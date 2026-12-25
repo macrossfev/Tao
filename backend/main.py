@@ -24,7 +24,7 @@ from datetime import datetime
 from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
@@ -40,6 +40,7 @@ from . import feishu as fs
 from . import git_store as gs
 from . import herdr_client as hc
 from . import llm_launcher as llm_launcher
+from . import network_proxy as npx
 from . import packs as pk
 from . import qr as qrmod
 from . import sandbox_docs as sd
@@ -55,6 +56,7 @@ from . import uploads
 from . import vault_redact as vr
 from . import webdav as wd
 from . import workorders as wo, team_orders
+from . import media as md  # tao-media-1224 影音中心（回退＝删本行、下方 md 接线块与 AUTH_WHITELIST 两项）
 from .parser import parse
 
 APP_DIR = Path(os.environ.get("APP_DIR", "/app"))
@@ -835,10 +837,25 @@ async def lifespan(_app: FastAPI):
             print("[git] /share git 仓库不可用，历史版本功能降级", file=sys.stderr, flush=True)
     except Exception as e:  # noqa: BLE001
         print(f"[git] 初始化失败（服务照常）: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+    # 网络与代理（J 2026-12-24 批首班）：探测与模型调用共用 route_for 策略；订阅定时更新线程
+    try:
+        llm_launcher.set_route_hook(npx.route_for)
+        npx.start_scheduler()
+    except Exception as e:  # noqa: BLE001 — 网络功能故障不挡服务
+        print(f"[network] 初始化失败（功能降级为直连）: {type(e).__name__}: {e}",
+              file=sys.stderr, flush=True)
     yield
     task.cancel()
     git_stop.set()
     conv_stop.set()
+    try:
+        npx.stop()                 # 网络与代理：收掉自管的 mihomo 子进程
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        npx.stop_scheduler()
+    except Exception:  # noqa: BLE001
+        pass
     try:
         fs.stop()
     except Exception:  # noqa: BLE001
@@ -855,7 +872,7 @@ app = FastAPI(title="Tao 工作台", version=APP_VERSION, lifespan=lifespan)
 
 # ---------------------------------------------------------------- v0.6 口令门禁
 
-AUTH_WHITELIST = {"/taskhub.js", "/", "/index.html", "/app.js", "/screen.js", "/styles.css", "/ansi.js", "/terminal", "/login", "/screen"}   # 第 48a 班加 /terminal；第 51 班加 /screen（看屏幕独立新窗，README 四十.35.1②）
+AUTH_WHITELIST = {"/taskhub.js", "/", "/index.html", "/app.js", "/screen.js", "/styles.css", "/ansi.js", "/terminal", "/login", "/screen", "/media.js", "/media.css"}   # 第 48a 班加 /terminal；第 51 班加 /screen（看屏幕独立新窗，README 四十.35.1②）；tao-media-1224 加 /media.js /media.css（影音中心静态码，同 app.js 口径，数据接口仍走门禁）
 
 # v0.11 本机内部调用旁路：容器内席位进程与宿主本机回环进程视为「已持钥匙」
 # （等同已能在本机执行命令）；局域网／mesh／公网来源仍必须口令登录。
@@ -1190,24 +1207,48 @@ class TabBody(BaseModel):
     cwd: str = ""
 
 
-class WorkorderBody(BaseModel):
-    workspace_id: str = ""
-    workspace_label: str = ""
-    from_pane_id: str = ""
-    from_label: str = ""
+class _WorkorderRequest(BaseModel, extra="forbid", strict=True, str_strip_whitespace=True):
+    # Reject client-supplied identities, storage paths and unrecognised CLI switches.
+    pass
+
+
+class WorkorderBody(_WorkorderRequest):
+    dispatch: bool
+    mode: Literal["assign", "direct"] = "assign"
     to_pane_id: str = ""
-    to_label: str = ""
-    title: str
+    title: str = ""
     body: str = ""
-    note: str = ""
-    dispatch: bool = False
+    goal: str
+    tradeoff: str
+    issue: str = ""
+    method: str = ""
+    page: str = ""
+    query: str = ""
+    gap: str = ""
+    reason: str = ""
+    complexity: Literal["simple", "complex"] | None = None
+    reviewer: str = ""
 
 
-class WorkorderPatch(BaseModel):
-    round: int | None = None
+class WorkorderPatch(_WorkorderRequest):
     id: str
-    status: str | None = None
-    note: str | None = None
+    round: int
+    action: Literal["submit", "block", "approve", "return", "stop", "optimize"] | None = None
+    status: Literal["accepted", "rejected"] | None = None  # old native orders only
+    note: str
+    evidence: str = ""
+    deviation: str = ""
+    suggestion: str = ""
+    page: str = ""
+    query: str = ""
+    gap: str = ""
+    tradeoff: str = ""
+    issue: str = ""
+    method: str = ""
+    change: str = ""
+    judgment: str = ""
+    action_review: str = ""
+    kind: Literal["add", "correct", "supplement", "simplify", "retire", "reuse", "unverified"] | None = None
 
 
 def _llmwiki_status() -> dict:
@@ -1567,6 +1608,8 @@ async def _taskhub_send(pane_id: str, text: str):
 
 
 app.include_router(taskhub_router(APP_DIR / "data", FRONTEND_DIR, pane_meta, _taskhub_send))
+# tao-media-1224 影音中心接线（回退＝删这一行；模块 backend/media.py，界面 frontend/media.js/.css）
+app.include_router(md.router(APP_DIR / "data", FRONTEND_DIR))
 
 
 @app.post("/api/panes/{pane_id}/uploads")
@@ -2537,44 +2580,67 @@ async def api_tab_create(body: TabBody):
 
 # ---------------------------------------------------------------- 工单板
 
+def _workorder_access(request: Request) -> dict:
+    # Shared installations leave TAO_WEB_SEAT unset. Login only proves access to the
+    # instance, not a personal identity. Even loopback and auth-off must stay read-only.
+    if not auth.auth_required() or not auth.check_token(request.cookies.get(auth.COOKIE_NAME)):
+        return {}
+    return team_orders.access(os.environ.get("TAO_WEB_SEAT", ""))
+
+
 @app.get("/api/workorders")
-def api_workorders(workspace_id: str = "", status: str = ""):
-    native = [w for w in team_orders.board() if (not workspace_id or w["workspace_id"] == workspace_id)
+def api_workorders(request: Request, workspace_id: str = "", status: str = ""):
+    web = _workorder_access(request)
+    native = [w for w in team_orders.board(web.get("seat", "")) if (not workspace_id or w["workspace_id"] == workspace_id)
               and (not status or w["status"] == status)]
-    return {"workorders": native[::-1] + wo.list_orders(workspace_id or None, status or None)}
+    old = [dict(w, native=False, actions=[]) for w in wo.list_orders(workspace_id or None, status or None)]
+    return {"workorders": native[::-1] + old, "web": web}
+
+
+def _workorder_write(request: Request, body: WorkorderBody | WorkorderPatch):
+    web = _workorder_access(request)
+    if not web:
+        raise HTTPException(status_code=403, detail="没有已授权的固定代理席，工单只读")
+    try:
+        if isinstance(body, WorkorderBody):
+            if not body.dispatch:
+                raise PermissionError("仅可创建原生工单")
+            w = team_orders.assign(body, web)
+            audit("workorder.create", w["to_pane_id"], {"id": w["id"], "actor": web["seat"], "mode": body.mode})
+        else:
+            w = team_orders.decide(body, web)
+            audit("workorder.update", detail={"id": body.id, "actor": web["seat"], "round": body.round,
+                                               "action": body.action or body.status, "status": w["status"]})
+    except PermissionError as e:
+        raise HTTPException(status_code=403, detail=str(e))
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except (subprocess.TimeoutExpired, OSError):
+        raise HTTPException(status_code=503, detail="未确认工单写入结果，请刷新核对，不要重复提交")
+    return {"ok": True, "workorder": w}
 
 
 @app.post("/api/workorders")
-async def api_workorder_create(body: WorkorderBody):
-    if not body.title.strip():
-        raise HTTPException(status_code=400, detail="title 不能为空")
-    if body.to_pane_id:
-        pane_meta(body.to_pane_id)  # 校验目标存在
-    if body.dispatch:
-        if not body.from_pane_id or not body.to_pane_id:
-            raise HTTPException(status_code=400, detail="派单必须指定来源与目标")
-        await _ensure_awake(pane_meta(body.to_pane_id))
+async def api_workorder_create(request: Request, body: WorkorderBody):
+    result = await asyncio.to_thread(_workorder_write, request, body)
+    # Never wake on a rejected route or a failed Think check. Once committed, return the
+    # order even if the seat cannot be woken, so the client does not duplicate it.
+    if body.mode == "assign":
+        target = result["workorder"]["to_pane_id"]
         try:
-            w = await asyncio.to_thread(team_orders.assign, body)
-        except ValueError as e:
-            raise HTTPException(status_code=409, detail=str(e))
-    else:
-        w = wo.create_order(**body.model_dump(exclude={"dispatch"}))
-    audit("workorder.create", body.to_pane_id, {"id": w["id"], "title": body.title[:100],
-                                                "dispatched": bool(body.dispatch)})
-    return {"ok": True, "workorder": w}
+            if not target or target != body.to_pane_id:
+                raise HTTPException(status_code=409)
+            await _ensure_awake(pane_meta(target))
+        except (HTTPException, OSError, RuntimeError, subprocess.SubprocessError):
+            result["warning"] = "工单已登记，但未确认执行席就绪，请核对工位，不要重复派单"
+    return result
 
 
 @app.patch("/api/workorders")
-def api_workorder_patch(body: WorkorderPatch):
-    try:
-        w = team_orders.decide(body) if body.id.startswith("rust:") else wo.update_order(body.id, status=body.status, note=body.note)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-    if w is None:
-        raise HTTPException(status_code=404, detail=f"工单不存在: {body.id}")
-    audit("workorder.update", detail={"id": body.id, "status": body.status})
-    return {"ok": True, "workorder": w}
+def api_workorder_patch(request: Request, body: WorkorderPatch):
+    return _workorder_write(request, body)
 
 
 # ---------------------------------------------------------------- 技能货架
@@ -3386,6 +3452,126 @@ def api_llm_test():
     r = llm_launcher.probe()
     r["status"] = llm_launcher.status()
     audit("llm.test", detail={"ok": bool(r.get("ok"))})
+    return r
+
+
+# ---------------------------------------------------------------- 网络与代理（J 2026-12-24 批首班）
+# 全部受登录门禁（auth_gate 统一拦）；订阅 URL／内容真值不进任何回包、日志与审计；
+# 审计只记模式、主机:端口、节点数这类非敏感摘要。
+
+class NetworkBody(BaseModel):
+    mode: str
+    reuse_host: str = ""
+    reuse_port: int = 0
+    reuse_confirmed: bool = False
+    mihomo_bin: str = ""
+    select_node: str = ""
+    routing_foreign: str = "proxy"
+    routing_cn: str = "direct"
+    routing_unknown: str = "direct"
+    overrides: dict[str, str] = {}
+    update_interval_hours: int = 0
+
+
+class NetworkSubBody(BaseModel):
+    input: str = ""       # https URL 或 clash://／clash-verge:// 深链
+    yaml_text: str = ""   # 或直接贴 YAML 文件内容
+
+
+class NetworkProxyTestBody(BaseModel):
+    host: str
+    port: int
+
+
+@app.get("/api/network")
+def api_network_get():
+    return npx.overview()
+
+
+@app.put("/api/network")
+def api_network_put(body: NetworkBody):
+    cfg = npx.load_config()
+    old_mode = cfg["mode"]
+    cfg["mode"] = body.mode.strip()
+    cfg["reuse"] = {"host": body.reuse_host.strip(), "port": int(body.reuse_port or 0),
+                    "confirmed": bool(body.reuse_confirmed)}
+    cfg["mihomo"]["bin"] = body.mihomo_bin.strip()
+    cfg["mihomo"]["select_node"] = body.select_node.strip()
+    cfg["routing"] = {"foreign": body.routing_foreign.strip() or "proxy",
+                      "cn": body.routing_cn.strip() or "direct",
+                      "unknown": body.routing_unknown.strip() or "direct"}
+    cfg["overrides"] = dict(body.overrides or {})
+    cfg["sub"]["update_interval_hours"] = max(0, min(168, int(body.update_interval_hours or 0)))
+    try:
+        npx.save_config(cfg)
+    except npx.NetworkError as e:
+        audit("network.save_fail", detail={"reason": e.status})
+        raise HTTPException(status_code=400, detail=e.detail) from None
+    # 模式切换出 mihomo：收掉自管子进程（保留订阅缓存，切回不重拉）
+    if old_mode == "mihomo" and cfg["mode"] != "mihomo":
+        try:
+            npx.stop()
+        except Exception:  # noqa: BLE001
+            pass
+    audit("network.save_ok", detail={"mode": cfg["mode"], "old_mode": old_mode,
+                                     "overrides": len(cfg["overrides"])})
+    return npx.overview()
+
+
+@app.post("/api/network/sub")
+def api_network_sub(body: NetworkSubBody):
+    if not body.input.strip() and not body.yaml_text.strip():
+        raise HTTPException(status_code=400, detail="订阅输入为空")
+    try:
+        r = npx.import_subscription(raw=body.input.strip(), yaml_text=body.yaml_text)
+    except npx.NetworkError as e:
+        audit("network.sub_fail", detail={"reason": e.status, "kind": "yaml" if body.yaml_text else "url"})
+        code = 423 if e.status == "locked" else 400
+        raise HTTPException(status_code=code, detail=e.detail) from None
+    audit("network.sub_ok", detail={"node_count": r.get("node_count"),
+                                    "source_kind": r.get("source_kind"),
+                                    "storage": r.get("storage")})
+    return r
+
+
+@app.post("/api/network/sub/refresh")
+def api_network_sub_refresh():
+    try:
+        r = npx.refresh_subscription()
+    except npx.NetworkError as e:
+        audit("network.sub_refresh_fail", detail={"reason": e.status})
+        raise HTTPException(status_code=400, detail=e.detail + "（已沿用旧版订阅）") from None
+    audit("network.sub_refresh_ok", detail={"node_count": r.get("node_count")})
+    return r
+
+
+@app.post("/api/network/proxy-test")
+def api_network_proxy_test(body: NetworkProxyTestBody):
+    """复用代理的主动检测：只检测不启用（启用要显式保存）。"""
+    try:
+        r = npx.test_reuse_proxy(body.host, body.port)
+    except npx.NetworkError as e:
+        return {"ok": False, "detail": e.detail, "latency_ms": None}
+    audit("network.proxy_test", detail={"ok": bool(r.get("ok")), "port": int(body.port or 0)})
+    return r
+
+
+@app.post("/api/network/mihomo/start")
+def api_network_mihomo_start():
+    try:
+        r = npx.start()
+    except npx.NetworkError as e:
+        audit("network.mihomo_fail", detail={"reason": e.status})
+        code = 400 if e.status != "locked" else 423
+        raise HTTPException(status_code=code, detail=e.detail) from None
+    audit("network.mihomo_start", detail={"pid": r.get("pid"), "port": r.get("mixed_port")})
+    return r
+
+
+@app.post("/api/network/mihomo/stop")
+def api_network_mihomo_stop():
+    r = npx.stop()
+    audit("network.mihomo_stop", detail={})
     return r
 
 

@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tao 工作台</title>
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="/styles.css?v=0.29.3-terminal1">
+<link rel="stylesheet" href="/styles.css?v=0.29.3-terminal1-loop1">
+<link rel="stylesheet" href="/media.css?v=home4">   <!-- tao-media-1224 影音中心（回退＝删本行、下方 media-btn 与 media.js 引入） -->
 </head>
 <body data-starting>
 <style>
@@ -14,6 +15,8 @@
   body[data-starting] #tao-start { display:flex; position:fixed; inset:0; z-index:1; align-items:center; justify-content:center; gap:12px; background:#f4f6f9; color:#172436; font:500 14px system-ui,sans-serif }
   #tao-start strong { background:#182332; color:#ff997c; padding:8px 12px; border-radius:12px }
   #tao-start a { color:#ae392d; padding:8px }
+  .brand-text .tao-motto { color:var(--muted); font:400 .75rem/1.5 var(--font); white-space:nowrap; word-spacing:.25rem }
+  @media (max-width: 760px) { .brand-text .tao-motto { display:none } }
 </style>
 <div id="tao-start" role="status"><strong>Tao</strong><span>正在打开工作台…</span><a href="" hidden>重新连接</a></div>
 <script>
@@ -30,6 +33,7 @@
       <span class="logo" aria-hidden="true">T</span>
       <div class="brand-text">
         <h1>Tao 工作台</h1>
+        <span class="tao-motto" lang="en">Think Act Optimize</span>
         <span id="greeting" class="greeting"></span>
       </div>
     </div>
@@ -45,6 +49,7 @@
       <button type="button" id="work-tools" aria-expanded="false">工具</button>
       <button id="term-window-btn" type="button" title="在新窗口查看沙箱桌面屏幕" aria-label="在新窗口查看沙箱桌面屏幕">🖥 查看屏幕</button>
       <button id="mount-btn" type="button" title="打开工作文件夹（WSL2 直连）" aria-label="📂 打开文件夹">📂 打开文件夹</button>
+      <button id="media-btn" type="button" title="影音：本地音乐／视频库与下载（共用下载任务）">🎬 影音</button>
       <select id="ui-mode-toggle" aria-label="切换工作台" disabled>
         <option value="pro">编程台 · Herdr</option><option value="simple">对话台 · Codex</option><option value="multi">多元台</option>
       </select>
@@ -110,7 +115,7 @@
     </div>
     <div class="toolbar-group pro-group">
       <span class="toolbar-group-label">团队工具</span>
-      <button id="wo-btn" title="沙箱工单板：在途 / 验收 / 打回">📋 工单板</button>
+      <button id="wo-btn" title="团队工单：派单、回执、验收和复盘">📋 工单板</button>
       <button id="skills-btn" title="技能货架：搜索 / 调用 / 开关减法">🧩 技能货架</button>
       <button id="palette-btn" title="全局命令面板（Ctrl+K）">⌘ 快捷 <span class="kbd-hint">Ctrl+K</span></button>
     </div>
@@ -260,6 +265,7 @@
         <button type="button" role="tab" data-ui-tab="look" aria-selected="true">外观</button>
         <button type="button" role="tab" data-ui-tab="partners" aria-selected="false">伙伴</button>
         <button type="button" role="tab" data-ui-tab="ai" aria-selected="false">AI 接入</button>
+        <button type="button" role="tab" data-ui-tab="network" aria-selected="false">网络与代理</button>
         <button type="button" role="tab" data-ui-tab="features" aria-selected="false">功能</button>
         <button type="button" role="tab" data-ui-tab="about" aria-selected="false">关于</button>
       </nav>
@@ -273,6 +279,13 @@
           <h3>AI 接入</h3>
           <p class="ui-note">贴上 AI 的密钥，伙伴才能回话。现在没有可以先跳过，以后随时回来设。</p>
           <div id="ui-ai-slot"></div>
+        </div>
+        <!-- 网络与代理（J 2026-12-24 批首班）：直连默认不变；有现成代理或订阅就在这里接，
+             控件由 app.js renderUiNetwork() 动态渲染（状态来自 /api/network） -->
+        <div data-ui-pane="network" hidden>
+          <h3>网络与代理</h3>
+          <p class="ui-note">不设也能用（直连）。有现成的 Clash 订阅或代理就在这里接上；只给 Tao 自己用，不改电脑的系统代理设置。改完点「保存」。</p>
+          <div id="net-body" class="net-pane"><p class="ui-note">正在加载网络设置…</p></div>
         </div>
         <div data-ui-pane="features" hidden>
           <div id="ui-feature-list"></div>
@@ -520,10 +533,16 @@
 
 <aside id="wo-drawer" class="drawer" hidden aria-label="工单板">
   <div class="drawer-head">
-    <h2>📋 沙箱工单板</h2>
+    <h2>团队工单</h2>
     <button id="wo-close" title="收起">✕</button>
   </div>
-  <div class="muted small" style="padding:0 14px">派单→执行→验收 全程在本沙箱内流转，不触碰宿主在途台账</div>
+  <div class="wo-toolbar">
+    <span id="wo-access" role="status">正在读取工单…</span>
+    <button type="button" id="wo-new" hidden>新建工单</button>
+    <button type="button" id="wo-reload">刷新</button>
+  </div>
+  <div id="wo-notice" role="status"></div>
+  <form id="wo-editor" class="drawer-list" hidden></form>
   <div id="wo-list" class="drawer-list"></div>
 </aside>
 
@@ -647,7 +666,8 @@
   obs.observe(document.body, { childList: true, subtree: true, characterData: true });
 })();</script>
 <script src="/taskhub.js?v=0.29.3-launch1"></script>
-<script src="/app.js?v=0.29.3-team1-chat1"></script>
+<script src="/media.js?v=home4"></script>   <!-- tao-media-1224 影音中心：独立模块，自接线 #media-btn -->
+<script src="/app.js?v=0.29.3-team1-chat1-loop1"></script>
 <script type="module" src="/screen.js?v=0.29.3-ux4"></script>
 
 <!-- 第 53c 班：主页面 #screen-overlay 遮罩块整段删——「看屏幕」一律 window.open('/screen', …) 开独立窗，

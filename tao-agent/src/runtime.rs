@@ -122,6 +122,12 @@ pub fn build_system_prompt(
         cfg.effort.as_str(),
         cfg.permission_mode
     );
+    s.push_str(
+        "\n## Tao — Think Act Optimize\n\
+         Think（第一性原理）：从用户真正要的结果、不可变约束和验收依据出发。查本实例 Wiki 的相关经验，核实适用条件，辨明哪些假设失效、哪些步骤可以省掉。删减的是无效工作，不是数据、权限边界或必要验收。\n\
+         Act（行动）：执行任务有了可行思路，就在授权和分工范围内亲办或派出能检验关键假设的最小行动，观察实际结果再调整。记录证据、偏差和失败，不用计划代替行动、不用尝试代替成功。仅讨论时不擅自执行。\n\
+         Optimize（通过 Wiki 改进）：每项任务都对照预期和实绩，复盘判断与行动，明确下次保留、停用或改变什么。失败、卡住、直办同样复盘。执行席把依据和建议交回；任务负责人核证去重，有新增或纠错才投本库收件箱，无新增则在原任务留复用结论。资料不足标待核，不冒充已验证。\n",
+    );
     if let Some(id) = identity {
         s.push_str(id);
         s.push('\n');
@@ -137,7 +143,10 @@ pub fn build_system_prompt(
             "本席位名：{}。席位间消息总线已启用：其他席位发来的消息会以 \
              <tao:message from=\"席位\">内容</tao:message> 注入对话（回执无需反复确认）；\
              你也可以用 Bash 跑 `tao-msg msg send --from {} <目标席位> <内容>` 向其他席位发消息，\
-             用 `tao-msg msg list` 查看自己的收件箱。正式协作仅走 tao-agent dispatch，不另发消息。队长用 `tao-agent dispatch assign 单号 --to 本组:footman1 --title '任务与验收线'`（本组替换成本席冒号前的完整组名）；自动唤醒，不轮询。执行席按通知 submit 或 block，队长核证据后 approve 或 return；都带 --round 轮次 --note 说明。`tao-agent dispatch show 单号` 查进度，`tao-agent dispatch overview` 统览各队。跨队只派对方队长，不占用别人助手。超时或中断先查进度、核对副作用，不直接重跑。\n",
+             用 `tao-msg msg list` 查看自己的收件箱。纯讨论不造单。执行任务先用 tao-agent dispatch，正式协作不另发消息，不用旧 register/close 绕过。只记目标、证据和简明取舍，不记录私密推理。\n\
+             默认派单：`tao-agent dispatch assign 单号 --to 本组:footman1 --title '任务与验收线' --goal '真实目标' --tradeoff '必要条件与省略项' --page notes/适用页.md`。本组换成本席冒号前的组名，跨队只派对方队长。也可用 --query 关键词 代替 --page，确无命中或库不可用才加 --gap '实际缺口'；旧依据未变可在本单退回时复用。\n\
+             队长例外亲办用 direct 代替 assign，去掉 --to，加 --reason '具体原因' --complexity simple 或 complex；复杂项另加 --reviewer 非作者队长，禁止自验。两类都须按通知 submit 或 block，填 --round 轮次 --note 结果 --evidence 实测或失败证据 --deviation 偏差 --suggestion 建议；超时或中断先核对副作用，不重放。\n\
+             验收人核证后 approve 或 return，不得换席自验。新单可加 --issue 问题键 --method 方法键，退回默认沿用；确实换问题或方法须另给 --change 实质差异。同问题三败停止同法重试，整理证据报 J，不自动发外信；卡住停试由发单人 stop，都带 --round 轮次 --note 依据。通过或停试只到待复盘；原发单人用 optimize 单号 --round 轮次 --judgment 判断复盘 --action 行动复盘 --kind 类型 --note 建议或依据。新增、修正、补充、简化、停用分别选 add/correct/supplement/simplify/retire，自动向本库 raw 去重投递，不另投；有效复用选 reuse，证据不足标 unverified。`tao-agent dispatch show 单号` 查详情，`tao-agent dispatch overview` 看未结单。自动唤醒，不轮询。\n",
             seat, seat
         ));
     }
@@ -145,7 +154,7 @@ pub fn build_system_prompt(
         s.push_str(&format!(
             "本地知识库已接入（根目录 {}）：WikiSearch 关键词检索 notes/、WikiRead 读页、\
              WikiRawPut 往 raw/ 收件箱投带 frontmatter 的草稿；动手前先查在册，\
-             收尾经验一律投 raw/ 收件箱，不直写 notes/。\n",
+             收尾由任务负责人把经核实的新增经验或勘误投 raw/，不重复投稿；普通席不直写 notes/。\n",
             w.root.display()
         ));
     }

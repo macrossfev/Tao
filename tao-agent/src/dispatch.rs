@@ -28,7 +28,8 @@ pub struct Entry {
     pub title: String,
     #[serde(default)]
     pub receipt_path: Option<String>,
-    /// start | receipt | timeout
+    /// Legacy: start | timeout | receipt. Team: start | timeout | blocked | review |
+    /// optimize (accepted or stopped, awaiting retrospective) | approved | failed | unverified.
     pub state: String,
     pub created_at_ms: u64,
     #[serde(default)]
@@ -176,12 +177,10 @@ pub fn scan_timeouts(entries: &mut [Entry], now_ms: u64) -> Vec<String> {
                 elapsed / 60_000,
                 e.timeout_min
             ));
+            let action = if e.team.is_some() { "先核对实际进度，禁止自动重派或销号" } else { "requeue 重派或 close 销号" };
             lines.push(format!(
-                "⏰ 超时提醒：{} 派给 {} 已 {} 分钟未回执（上限 {} 分钟）——requeue 重派或 close 销号",
-                e.id,
-                e.to,
-                elapsed / 60_000,
-                e.timeout_min
+                "⏰ 超时提醒：{} 派给 {} 已 {} 分钟未回执（上限 {} 分钟）——{}",
+                e.id, e.to, elapsed / 60_000, e.timeout_min, action
             ));
         }
     }
@@ -213,11 +212,22 @@ fn line_of(e: &Entry, now_ms: u64) -> String {
 pub const DISPATCH_USAGE: &str = "tao-agent dispatch — 派单登记簿（不依赖 API key）
 
 用法:
-  dispatch assign <单号> --to <本组执行席完整号> --title <任务与验收线> [--timeout-min N]
-  dispatch submit|block <单号> --round N --note <成果或阻塞原因>   执行席交回
-  dispatch approve|return <单号> --round N --note <验收依据或补做要求> 队长处理
-  dispatch overview                                      汇总各团队未结工单
-  dispatch show <单号>                                         查看记录与轮次
+  dispatch assign <单号> --to <本组执行席或对方队长> --title <任务与验收线> [--timeout-min N]
+  dispatch direct <单号> --title <任务与验收线> --reason <例外理由> --complexity simple|complex
+      亲办复杂单另须 --reviewer <非作者队长>。两种新单都须：
+      --goal <目标> --tradeoff <取舍> (--page notes/…md | --query <检索词> [--gap <实际缺口>])
+  dispatch submit|block <单号> --round N --note <成果或阻塞原因> --evidence <实测>
+      --deviation <偏差> --suggestion <建议> [--receipt-path <路径>]
+  dispatch approve|return|stop <单号> --round N --note <验收依据、补做要求或停试原因>
+      退回沿用本单未变依据，否则须重给 --tradeoff 及 --page 或 --query [--gap]。
+      新单可加 --issue 问题键 --method 方法键。退回不写则沿用；改变下一轮问题或方法须加 --change 实质差异。
+      同一问题三败禁止同法再派；第三次打回保留 blocked，整理证据报 J，再 stop → optimize。
+  dispatch optimize <单号> --round N --judgment <判断复盘> --action <行动复盘>
+      --kind add|correct|supplement|simplify|retire|reuse|unverified --note <改进或结论依据>
+      前五类投本库 raw 后销号，停试不算通过。原状重试不重复投稿。
+  dispatch overview                                           汇总各团队未结工单
+  dispatch show <单号>                                        原始记录 JSON（含 team.loop；旧单无此字段）
+  运行席由引擎识别；独立调用用 --from <席>。隔离实例另传 --wiki-dir 与 --seats-file。
   以下为兼容旧式登记（close 不可代替新单验收）：
   dispatch register [单号] --from <席> --to <席> [--title 一句话]
                     [--receipt-path 路径] [--timeout-min N]   派单登记（状态 start）
@@ -252,7 +262,19 @@ fn flag_or<'a>(flags: &'a std::collections::HashMap<String, String>, k: &str) ->
 
 /// `dispatch` 子命令入口。退出码 0=成功、2=用法错误、1=执行失败。
 pub fn cli_main(args: &[String]) -> i32 {
-    let (flags, rest) = split_flags(args);
+    let (mut flags, rest) = split_flags(args);
+    // Bash tools inherit the running engine's instance. A CLI outside the engine can
+    // still supply all three paths explicitly (web adapter and isolated tests).
+    for (key, var) in [("wiki-dir", "TAO_AGENT_WIKI_DIR"), ("seats-file", "TAO_AGENT_SEATS_FILE"),
+                       ("dispatch-file", "TAO_AGENT_DISPATCH_FILE")] {
+        if let Ok(path) = std::env::var(var) {
+            if flags.get(key).is_some_and(|v| v != &path) {
+                eprintln!("不可覆盖本实例的 --{key}");
+                return 1;
+            }
+            flags.insert(key.to_owned(), path);
+        }
+    }
     let file: PathBuf = flag_or(&flags, "dispatch-file")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(DEFAULT_DISPATCH_FILE));
@@ -264,11 +286,15 @@ pub fn cli_main(args: &[String]) -> i32 {
         }
     };
     match sub {
-        "assign" | "submit" | "block" | "approve" | "return" | "show" | "overview" => {
+        "assign" | "direct" | "submit" | "block" | "approve" | "return" | "stop" | "optimize" | "show" | "overview" => {
             match crate::team::command(&file, &flags, &rest) {
                 Ok(line) => { println!("{line}"); 0 }
                 Err(e) => { eprintln!("{e}"); 1 }
             }
+        }
+        "register" if std::env::var_os("TAO_AGENT_SEAT").is_some() => {
+            eprintln!("运行席新单须用 assign 或 direct；register 只保留给外部兼容调用");
+            1
         }
         "register" => cmd_register(&file, &flags, rest.get(1).map(|s| s.as_str())),
         "list" => cmd_list(&file, flag_or(&flags, "state")),

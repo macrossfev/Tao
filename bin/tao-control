@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""tao-control - Tao seat-chat control CLI (tao-control-1224 #1).
+
+Default is READ-ONLY: no command -> usage + exit 2, nothing touched.
+Actions (fill/press/submit) are explicit subcommands; every guard is a real
+read (no always-true switches exist here).
+
+Real web driver:  tao-control --port 9333 --target <TARGET_ID> <cmd> ...
+Offline driver:   tao-control --driver offline --scenario <state.json> <cmd> ...
+                  (state injected, no browser; same guard code)
+
+Commands:
+  read    -o JSON   identity + control state for --expected
+  fill   --text S   empty-draft atomic re-check + native fill
+  press  --text S   re-locate, re-check, click send once
+  submit --text S --journal PATH   full acceptance flow (claim -> fill -> press -> confirm)
+
+--expected is inline JSON or @file with the five non-empty strings:
+  {"page": ..., "seat": ..., "session": ..., "field": "#prompt-input", "button": "#send-btn"}
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import sys
+
+TAO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(TAO_ROOT) not in sys.path:
+    sys.path.insert(0, str(TAO_ROOT))
+
+from backend.controls import (  # noqa: E402
+    Journal, OfflineDriver, OfflinePage, TAO_TEMPLATE, WebDriver, submit,
+)
+
+
+def load_expected(s):
+    if s.startswith("@"):
+        obj = json.loads(pathlib.Path(s[1:]).read_text("utf-8"))
+    elif os.path.exists(s):
+        obj = json.loads(pathlib.Path(s).read_text("utf-8"))
+    else:
+        obj = json.loads(s)
+    if not isinstance(obj, dict):
+        raise SystemExit("expected must be a JSON object")
+    return {k: str(obj.get(k, "")) for k in ("page", "seat", "session", "field", "button")}
+
+
+def build_driver(args):
+    if args.driver == "offline":
+        sc = json.loads(pathlib.Path(args.scenario).read_text("utf-8")) if args.scenario else {}
+        return OfflineDriver(page=OfflinePage.from_scenario(sc),
+                             confirm_timeout=args.confirm_timeout)
+    if not args.target:
+        raise SystemExit("web driver needs --target TARGET_ID (exact id, no scanning)")
+    return WebDriver(template=TAO_TEMPLATE, port=args.port,
+                     target_id=args.target, confirm_timeout=args.confirm_timeout)
+
+
+def cmd_read(args, driver, expected):
+    with driver:
+        out = driver.read(expected)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0 if out.get("ok") else 1
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="tao-control", add_help=True,
+                                 description="Tao seat-chat control (default read-only)")
+    ap.add_argument("--port", default=os.environ.get("STUDIO_BROWSER_CDP_PORT", "9333"))
+    ap.add_argument("--target", default=None, metavar="TARGET_ID",
+                    help="exact CDP target id (web driver)")
+    ap.add_argument("--driver", choices=("web", "offline"), default="web")
+    ap.add_argument("--scenario", default=None, help="offline page state JSON (offline driver)")
+    ap.add_argument("--confirm-timeout", type=float, default=20.0)
+    sub = ap.add_subparsers(dest="cmd")
+    for name in ("read", "fill", "press", "submit"):
+        sp = sub.add_parser(name)
+        sp.add_argument("--expected", required=True)
+        if name != "read":
+            sp.add_argument("--text", required=True)
+        if name == "submit":
+            sp.add_argument("--journal", required=True)
+    args = ap.parse_args(argv)
+    if not args.cmd:
+        ap.print_help()
+        return 2  # default read-only: no command, no action
+    expected = load_expected(args.expected)
+    driver = build_driver(args)
+    if args.cmd == "read":
+        return cmd_read(args, driver, expected)
+    if args.cmd == "submit":
+        with driver:
+            out = submit(driver, expected, args.text, Journal(args.journal))
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return {"confirmed": 0, "stopped": 3, "unknown": 4}[out.get("status", "unknown")]
+    with driver:
+        ok = driver.fill(expected, args.text) if args.cmd == "fill" else driver.press(expected, args.text)
+    if not ok:
+        print("refused: " + (driver.fail_reason or "failed"), file=sys.stderr)
+        return 3
+    print("ok")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

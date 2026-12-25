@@ -1,0 +1,119 @@
+/* tao-media-1224 影音中心样式（第1班）。独立文件，不改 styles.css；
+   抽屉复用骨架的 .drawer/.drawer-head 基础样式。回退＝删本文件与 index.html 里一行 link。 */
+
+#media-drawer .media-tabs {
+  display: flex; gap: 4px; padding: 8px 14px 0; border-bottom: 1px solid var(--t-line);
+}
+#media-drawer .media-tabs button {
+  background: none; border: 1px solid transparent; border-bottom: 0;
+  color: var(--muted); padding: 6px 12px; border-radius: 8px 8px 0 0;
+  font: 500 13px var(--font, system-ui); cursor: pointer;
+}
+#media-drawer .media-tabs button.active {
+  color: var(--text, inherit); border-color: var(--t-line);
+  background: var(--bg, transparent); font-weight: 700;
+}
+#media-drawer .media-pane { flex: 1; overflow-y: auto; padding: 10px 14px 18px; }
+
+.media-banner {
+  margin: 0 0 10px; padding: 8px 10px; border-radius: 8px;
+  font: 400 12px/1.5 var(--font, system-ui);
+  background: color-mix(in srgb, #e6a23c 14%, transparent); color: #8a6116;
+}
+.media-banner.err { background: color-mix(in srgb, #ae392d 12%, transparent); color: #8a3a30; }
+
+.media-row {
+  display: flex; align-items: center; gap: 10px; padding: 7px 6px;
+  border-bottom: 1px dashed var(--t-line); border-radius: 6px;
+}
+.media-row:hover { background: color-mix(in srgb, var(--t-line) 35%, transparent); }
+.media-row .m-play {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid var(--t-line); background: none; cursor: pointer;
+  display: grid; place-items: center; color: var(--text, inherit); font-size: 12px;
+}
+.media-row .m-play:hover { background: color-mix(in srgb, var(--t-line) 50%, transparent); }
+.media-row .m-main { flex: 1; min-width: 0; }
+.media-row .m-title { font: 500 13px/1.3 var(--font, system-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-row .m-sub { font: 400 11px/1.4 var(--font, system-ui); color: var(--muted); }
+.media-row .m-del {
+  flex: none; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px;
+}
+.media-row .m-del:hover { color: #ae392d; }
+
+.media-empty { color: var(--muted); font: 400 12px/1.6 var(--font, system-ui); padding: 14px 2px; }
+
+#media-dl-form { display: flex; gap: 6px; margin: 4px 0 12px; }
+#media-dl-form input {
+  flex: 1; min-width: 0; border: 1px solid var(--t-line); border-radius: 8px;
+  padding: 7px 9px; font: 400 12px var(--font, system-ui); background: var(--bg, #fff); color: inherit;
+}
+#media-dl-form button, .media-settings button {
+  border: 1px solid var(--t-line); border-radius: 8px; background: var(--panel);
+  color: var(--text, inherit); padding: 7px 12px; font: 500 12px var(--font, system-ui); cursor: pointer;
+}
+#media-dl-form button:hover, .media-settings button:hover { background: color-mix(in srgb, var(--t-line) 40%, transparent); }
+
+.media-progress { position: relative; height: 6px; border-radius: 4px; background: color-mix(in srgb, var(--t-line) 60%, transparent); overflow: hidden; }
+.media-progress > i { position: absolute; inset: 0 auto 0 0; background: #3f7d4e; border-radius: 4px; }
+
+.media-chip { flex: none; font: 600 11px/1 var(--font, system-ui); padding: 4px 8px; border-radius: 10px; background: color-mix(in srgb, var(--t-line) 45%, transparent); color: var(--muted); }
+.media-chip.on { background: color-mix(in srgb, #3f7d4e 18%, transparent); color: #2c5e39; }
+.media-chip.err { background: color-mix(in srgb, #ae392d 14%, transparent); color: #8a3a30; }
+.media-chip.warn { background: color-mix(in srgb, #e6a23c 20%, transparent); color: #8a6116; }
+
+.media-actions { display: flex; gap: 4px; flex: none; }
+.media-actions button { background: none; border: 1px solid var(--t-line); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 3px 7px; font-size: 11px; }
+.media-actions button:hover { color: var(--text, inherit); }
+
+.media-settings label { display: block; font: 500 12px var(--font, system-ui); margin: 12px 0 4px; }
+.media-settings input {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--t-line); border-radius: 8px;
+  padding: 7px 9px; font: 400 12px var(--font, system-ui); background: var(--bg, #fff); color: inherit;
+}
+.media-settings .muted { color: var(--muted); font: 400 11px/1.6 var(--font, system-ui); }
+
+/* 首页音乐条直接参与工作台纵向布局，避免覆盖聊天输入区。 */
+#media-bar {
+  flex: none; display:flex; align-items:center; gap:8px; min-width:0;
+  background:var(--panel); color:var(--text); border-top:1px solid var(--border);
+  padding:8px 16px calc(8px + env(safe-area-inset-bottom)); font: 500 14px var(--font,system-ui);
+}
+#media-bar audio, body[data-starting] #media-bar, body:has(#login-pw) #media-bar { display:none; }
+#media-bar button { flex:none; display:grid; place-items:center; cursor:pointer; color:inherit;
+  border:1px solid transparent; border-radius:50%; width:32px; height:32px; background:none; padding:0; font:inherit; }
+#media-bar .mb-play { color:var(--panel); background:var(--text); }
+#media-bar .mb-list { border-radius:8px; border-color:var(--border); padding:0 12px; width:auto; }
+#media-bar button:disabled { opacity:.45; cursor:default; }
+#media-bar button:enabled:hover { border-color:var(--accent); }
+#media-bar :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#media-bar .mb-title { min-width:0; max-width:26vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#media-bar input[type=range] { flex:1; min-width:64px; height:24px; margin:0 4px; accent-color:var(--accent); cursor:pointer; }
+#media-bar .mb-time { white-space:nowrap; font-size:12px; font-variant-numeric:tabular-nums; }
+@media (pointer:coarse) { #media-bar button { min-width:44px; min-height:44px; } }
+@media (max-width:600px) {
+  #media-bar { display:grid; grid-template-columns:auto auto auto minmax(0,1fr) auto; gap:4px; padding-inline:8px; }
+  #media-bar .mb-title { max-width:none; }
+  #media-bar .mb-list { grid-column:5; grid-row:1; }
+  #media-bar input[type=range] { grid-column:1/5; grid-row:2; width:100%; margin:0; }
+  #media-bar .mb-time { grid-column:5; grid-row:2; }
+}
+
+
+/* —— 视频浮窗：与音乐条分离，可拖动，不遮工作栏（默认避开顶部 96px）—— */
+#media-video-win {
+  position: fixed; z-index: 70; width: min(560px, 92vw);
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--t-shadow-overlay, 0 8px 30px rgba(0,0,0,.18)); overflow: hidden;
+}
+#media-video-win[hidden] { display: none; }
+#media-video-win .mv-head {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+  border-bottom: 1px solid var(--t-line); cursor: move; user-select: none;
+}
+#media-video-win .mv-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 12px var(--font, system-ui); }
+#media-video-win .mv-head button { flex: none; background: none; border: 1px solid var(--t-line); border-radius: 6px; color: var(--muted); cursor: pointer; padding: 3px 8px; font-size: 11px; }
+#media-video-win video { display: block; width: 100%; max-height: 62vh; background: #000; }
+#media-video-win:fullscreen { border: 0; border-radius: 0; }
+#media-video-win:fullscreen .mv-head { display: none; }
+#media-video-win:fullscreen video { max-height: 100vh; height: 100%; }

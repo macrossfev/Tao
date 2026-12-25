@@ -30,6 +30,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.request import ProxyHandler, build_opener
 from urllib.request import urlopen
 
 # vault 导入双模式：包内（backend.llm_launcher）走相对导入；测试经 importlib
@@ -118,6 +119,27 @@ _probe_result: dict | None = None   # 最近一次真探测：ok/reason/http_sta
 _probing = False                    # 后台探测进行中
 _on_lit = None                      # 亮灯回调（main.py 注入，重启空闲席位）
 _reg_cache: tuple[float, tuple] | None = None  # (时刻, ("ok",base,model)｜("none"/"locked"/"err",原因,""))
+_route_hook = None                  # 路由策略钩子（main.py 注入 network_proxy.route_for；探测与模型调用共用）
+
+
+def set_route_hook(fn) -> None:
+    """注入路由策略函数 (base_url, model) -> {"via","proxy_url","reason"}；探测经它走代理."""
+    global _route_hook
+    _route_hook = fn
+
+
+def _route(base: str, model: str) -> dict:
+    """问路由策略（r2 验收收紧：钩子故障或返回不认识一律按「要代理没代理」处理，
+    探测明报错不直连；没注入钩子才按直连——即未启用网络功能时的旧行为）."""
+    if _route_hook is None:
+        return {"via": "direct", "proxy_url": "", "reason": ""}
+    try:
+        r = _route_hook(base, model)
+        if isinstance(r, dict) and r.get("via") in ("direct", "proxy"):
+            return r
+    except Exception:  # noqa: BLE001 — 策略读不了按 fail-closed，不偷偷直连
+        pass
+    return {"via": "proxy", "proxy_url": "", "reason": "路由策略出错（fail-closed）"}
 
 
 def _now_iso() -> str:
@@ -229,9 +251,21 @@ def probe() -> dict:
         return {"ok": False, "reason": reason, "http_status": None, "models_ok": []}
     models = list(PRESET_MODELS) if model == MODEL_AUTO else [model]
     models_ok: list[dict] = []
-    reason, http_status = "", None
+    reason, http_status, proxied = "", None, False
     for m in models:
-        ok, why, code = _probe_one(base, key, m)
+        rt = _route(base, m)
+        if rt["via"] != "proxy":
+            purl = ""
+        elif rt["proxy_url"]:
+            purl = rt["proxy_url"]
+            proxied = True
+        else:
+            # 策略要代理而代理不可用：明确报错，绝不偷偷改直连（scope 第 3 条）
+            reason = "策略要走代理，但代理不可用（未运行或没地址）；不自动改直连"
+            models_ok.append({"model": m, "ok": False, "reason": reason})
+            http_status = None
+            break
+        ok, why, code = _probe_one(base, key, m, purl)
         models_ok.append({"model": m, "ok": ok, "reason": why})
         if not ok:
             reason, http_status = why, code       # 报第一个不过的
@@ -241,8 +275,10 @@ def probe() -> dict:
     with _lock:   # resolve 已过、真发过请求：最近一次结果落内存（容器重启即失）
         global _probe_result
         _probe_result = {"ok": ok, "reason": reason, "http_status": http_status,
-                         "base_url": base, "model": model, "checked_at": _now_iso()}
-    return {"ok": ok, "reason": reason, "http_status": http_status, "models_ok": models_ok}
+                         "base_url": base, "model": model, "checked_at": _now_iso(),
+                         "proxied": proxied}
+    return {"ok": ok, "reason": reason, "http_status": http_status, "models_ok": models_ok,
+            "proxied": proxied}
 
 
 _WIRE_1M_TAIL = re.compile(r"\[1m\]\s*$")   # 只认尾部字面 [1m]，大小写敏感
@@ -262,8 +298,11 @@ def _wire_model(model: str) -> str:
     return stripped or (model or "")
 
 
-def _probe_one(base: str, key: str, model: str) -> tuple[bool, str, int | None]:
-    """对单一模型发一次最小请求；回 (通, 原因, HTTP 状态码). 对外文本不含密钥。"""
+def _probe_one(base: str, key: str, model: str, proxy_url: str = "") -> tuple[bool, str, int | None]:
+    """对单一模型发一次最小请求；回 (通, 原因, HTTP 状态码). 对外文本不含密钥。
+
+    proxy_url 非空时经该 HTTP 代理发（策略共用；代理故障＝连接错误，不改直连）。
+    """
     body = json.dumps({"model": _wire_model(model), "max_tokens": 8,
                        "messages": [{"role": "user", "content": "回复：好"}]}).encode("utf-8")
     req = urllib.request.Request(
@@ -273,7 +312,12 @@ def _probe_one(base: str, key: str, model: str) -> tuple[bool, str, int | None]:
                  "Authorization": "Bearer " + key,   # 两种鉴权头都带，官方与网关通吃
                  "x-api-key": key})
     try:
-        with urlopen(req, timeout=PROBE_TIMEOUT_S) as resp:
+        if proxy_url:
+            opener = build_opener(ProxyHandler({"http": proxy_url, "https": proxy_url}))
+            resp_ctx = opener.open(req, timeout=PROBE_TIMEOUT_S)
+        else:
+            resp_ctx = urlopen(req, timeout=PROBE_TIMEOUT_S)
+        with resp_ctx as resp:
             code = resp.getcode() or 0
             raw = resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
@@ -284,6 +328,9 @@ def _probe_one(base: str, key: str, model: str) -> tuple[bool, str, int | None]:
         return False, _classify_err(e.code, err_text, key), e.code
     except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
         why = getattr(e, "reason", "") or str(e)
+        if proxy_url:
+            return False, _redact(key, f"代理连不上或经代理出不了网（代理 {proxy_url}，{why}）；"
+                                       "已按策略走代理，不自动改直连"), None
         return False, _redact(key, f"连不上接口地址（{why}）"), None
     try:
         data = json.loads(raw)

@@ -297,8 +297,9 @@ class TestShift44SimpleModeHidesDispatch(unittest.TestCase):
                if ln.lstrip().startswith('body[data-mode="pro"]') and ".dispatch-btn" in ln]
         self.assertEqual(bad, [])   # 专业模式一条不藏（派单钮照旧出）
         js = self._read("app.js")
-        self.assertIn("return '<button class=\"dispatch-btn\" title=\"一键派单给本战队 footman\">📤 派给 footman</button>';",
-                      js)   # 控件本身没动（app.js 本班零改动）
+        self.assertIn('class="dispatch-btn" type="button">从回复新建工单', js)
+        self.assertIn('!canOpenOrder() || S.woWeb.pane_id !== p.pane_id', js)
+        self.assertIn('body[data-desk=multi] #chat-stream .dispatch-btn { display:inline-flex !important;', css)
 
 
 class TestShift45InputRowNotWidenedByBox(unittest.TestCase):
